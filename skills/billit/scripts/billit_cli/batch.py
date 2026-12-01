@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from .errors import DISAGREES, Fail
 
 
@@ -10,12 +12,21 @@ def final_code(codes):
     return 0
 
 
-def each(out, items, action):
+def attempt(action, item):
+    try:
+        return action(item), None
+    except Fail as fail:
+        return None, fail
+
+
+def each(out, items, action, workers=1):
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        outcomes = list(pool.map(lambda item: attempt(action, item), items))
     results, codes = [], []
-    for item in items:
-        try:
-            results.append(action(item))
-        except Fail as fail:
+    for item, (result, fail) in zip(items, outcomes):
+        if fail:
             out.note("billit: %s: %s" % (item, fail.message))
             codes.append(fail.code)
+        else:
+            results.append(result)
     return results, final_code(codes)

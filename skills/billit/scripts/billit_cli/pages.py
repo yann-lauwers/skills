@@ -171,7 +171,7 @@ def serialize_form(html, form_id):
             found += [(name, option_value(tag, label)) for tag, label in chosen]
         else:
             body = re.sub(r"^<textarea[^>]*>|</textarea\s*>$", "", chunk, flags=re.I)
-            found.append((name, unescape(body)))
+            found.append((name, unescape(re.sub(r"^\r?\n", "", body))))
     return found
 
 

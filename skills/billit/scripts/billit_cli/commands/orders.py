@@ -5,6 +5,9 @@ from .amend import add_amend, report
 from ..surface import day_arg, group, new_command
 
 
+READ_WORKERS = 4
+
+
 def match_order(order, ns):
     if ns.direction and (order.get("OrderDirection") or "").lower() != ns.direction:
         return False
@@ -50,6 +53,7 @@ def show_order(out, order):
     out.say("order %s  %s %s  %s" % (order.get("OrderID"), order.get("OrderDirection"), order.get("OrderType"),
                                      order.get("OrderStatus")))
     out.say("number: %s" % order.get("OrderNumber"))
+    out.say("title: %s" % (order.get("OrderTitle") or ""))
     out.say("date: %s  due: %s  paid: %s" % (day(order.get("OrderDate")), day(order.get("ExpiryDate")),
                                             day(order.get("PaidDate")) or "no"))
     out.say("party: %s (%s)" % (party.get("DisplayName") or party.get("Name"), party.get("PartyID")))
@@ -64,7 +68,8 @@ def show_order(out, order):
 
 
 def get_orders(ns, app, out):
-    found, code = each(out, ns.ids, lambda order_id: records.read_order(app, order_id))
+    app.ensure_session()
+    found, code = each(out, ns.ids, lambda order_id: records.read_order(app, order_id), workers=READ_WORKERS)
     if ns.json:
         out.dump(found)
     else:
@@ -106,8 +111,8 @@ def register(commands):
 
     get = new_command(
         sub, "get", "Read orders in full, with their category and project.",
-        "Reads each order from the API and its edit form from the portal, and prints the order with the cost "
-        "category code and project id only the form carries. With --json it prints a list holding one record per "
+        "Reads each order from the API and its edit form from the portal, four at a time, and prints the order with "
+        "its title (the portal's Objet) and the cost category code and project id only the form carries. With --json it prints a list holding one record per "
         "id, with CostCategoryCode and ProjectID added. A form that cannot be parsed exits 7.",
         example="  billit orders get 148812336 --json")
     get.add_argument("ids", nargs="+", type=int, metavar="ID", help="Order ids to read (required).")
@@ -117,8 +122,19 @@ def register(commands):
         sub, "create", "Create an order from a JSON spec.",
         "Writes to Billit: reads a JSON order body, refuses a duplicate order number or lines that do not add up to "
         "the totals, posts the order, then reads it back and compares totals, lines, every ventilation code, the "
-        "PDF's bytes and the cost category and project. OrderPDF and Attachments entries may be {\"path\": FILE}; "
-        "the file is read and sent as base64. --dry-run prints the request and sends nothing.",
+        "PDF's bytes and the cost category and project. --dry-run prints the request and sends nothing.\n"
+        "\n"
+        "The body is Billit's own order JSON, one object:\n"
+        "- OrderType: Invoice or CreditNote; OrderDirection: Cost for a purchase, Income for a sale.\n"
+        "- OrderNumber and Reference: the document's number; OrderDate, ExpiryDate, DeliveryDate: YYYY-MM-DD.\n"
+        "- Supplier and Customer: {\"PartyID\": ID}, the account's own party on its side (billit whoami).\n"
+        "- Currency, VentilationCode, CostCategoryCode (a purchase), ProjectID (an order on a project).\n"
+        "- OrderLines: one per line, with Quantity, UnitPriceExcl, Description, VATPercentage, VentilationCode, "
+        "TotalExcl, TotalVAT, TotalIncl.\n"
+        "- VatGroups: one per VAT rate and code, with VentilationCode, VATPercentage, TotalExcl, TotalVAT, "
+        "TotalIncl, matching the lines.\n"
+        "- OrderPDF: {\"path\": FILE}, a PDF read and sent as base64. A Peppol XML from the queue: its PDF in "
+        "OrderPDF, the XML itself in Attachments as [{\"path\": FILE}].",
         example="  billit orders create --spec order.json --dry-run", write=True)
     create.add_argument("--spec", required=True, metavar="FILE",
                         help="JSON order body, or - for standard input (required).")

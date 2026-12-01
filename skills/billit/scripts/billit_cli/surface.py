@@ -18,7 +18,8 @@ Exit codes:
 
 
 def wrap(text):
-    return textwrap.fill(text, 78)
+    return "\n".join(textwrap.fill(line, 78, subsequent_indent="  " if line.startswith("- ") else "")
+                     for line in text.split("\n"))
 
 
 def skill_commit():

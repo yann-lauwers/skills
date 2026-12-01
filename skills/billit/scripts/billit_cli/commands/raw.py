@@ -72,7 +72,11 @@ def register(commands):
         commands, "api", "Call the Billit JSON API directly.",
         "Sends one request to the Billit JSON API and prints the JSON answer. GET reads; every other method writes "
         "to Billit, and --dry-run prints the exact request instead. For GET, -F adds query parameters and --paginate "
-        "prints every page as one list; for the others, -F builds the JSON body and --body reads it from a file.",
+        "prints every page as one list; for the others, -F builds the JSON body and --body reads it from a file.\n"
+        "\n"
+        "Billit's docs: https://docs.billit.be/llms.txt indexes every page, and a page's URL with .md appended gives "
+        "its text. The API's spec: https://api.billit.be/swagger/docs/v1. A route in neither: try it with GET before "
+        "calling it unavailable.",
         example="  billit api GET /v1/orders --paginate", write=True)
     sub.add_argument("method", choices=API_METHODS, metavar="METHOD",
                      help="HTTP method, GET POST PUT PATCH or DELETE (required).")
