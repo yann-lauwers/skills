@@ -35,12 +35,9 @@ def save(app, file_id, directory):
 
 def get_files(ns, app, out):
     saved, code = each(out, ns.ids, lambda file_id: save(app, file_id, ns.out))
-    if ns.json:
-        out.dump(saved)
-    else:
-        for entry in saved:
-            for path in entry["paths"]:
-                out.say(path)
+    for entry in saved:
+        for path in entry["paths"]:
+            out.say(path)
     return code
 
 
@@ -51,7 +48,7 @@ def register(commands):
         sub, "get", "Download files into a directory.",
         "Fetches each file by id, decodes it and saves it under its own name in the output directory, then prints "
         "the paths. A Peppol UBL (text/xml) also has every embedded document saved beside it under its own name.",
-        example="  billit files get 9c2a0cd3-00f6-4f0a-816c-01a0ca8be282 --out ./files")
+        example="  billit files get --out ./files 9c2a0cd3-00f6-4f0a-816c-01a0ca8be282")
     get.add_argument("ids", nargs="+", metavar="FILEID", help="File ids to download (required).")
     get.add_argument("--out", metavar="DIR", required=True, help="Directory the files are saved in (required).")
     get.set_defaults(handler=get_files)

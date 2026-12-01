@@ -3,8 +3,8 @@ import re
 from .. import creation
 from ..batch import each
 from ..records import read_party
-from .amend import add_amend, report
-from ..surface import group, new_command
+from ..surface import add_file, group, new_command
+from .edit import add_parties_edit, report
 
 
 def squash(vat):
@@ -54,18 +54,18 @@ def get_parties(ns, app, out):
 
 
 def create_party(ns, app, out):
-    return report(out, creation.create_party(app, creation.load_spec(app.rt, ns.spec)))
+    return report(out, creation.create_party(app, creation.load_body(app.rt, ns.file)))
 
 
 def register(commands):
-    _, sub = group(commands, "parties", "List, read, create and amend parties.",
+    _, sub = group(commands, "parties", "List, read, create and edit parties.",
                    "Reads and writes the account's suppliers and customers. Pick a command below.")
 
     lst = new_command(
-        sub, "list", "List parties, filtered in code.",
+        sub, "list", "List parties matching the filters.",
         "Reads every party Billit lists, keeps those matching the filters and prints id, number, name, type, VAT "
         "number and country.",
-        example="  billit parties list --vat \"BE 0425.258.688\"")
+        example="  billit parties list --vat BE0456810810", records=True)
     lst.add_argument("--vat", metavar="V", default=None,
                      help="Keep the party with this VAT number, spaces and dots ignored (default: any).")
     lst.add_argument("--name", metavar="TEXT", default=None,
@@ -77,18 +77,16 @@ def register(commands):
     get = new_command(
         sub, "get", "Read parties in full.",
         "Reads each party from the API. With --json it prints a list holding one record per id, verbatim.",
-        example="  billit parties get 53911563")
+        example="  billit parties get 36590609", records=True)
     get.add_argument("ids", nargs="+", type=int, metavar="ID", help="Party ids to read (required).")
     get.set_defaults(handler=get_parties)
 
     create = new_command(
-        sub, "create", "Create a party from a JSON spec.",
+        sub, "create", "Create a party from a JSON file.",
         "Writes to Billit: reads a JSON party body, refuses a VAT number a party already holds, posts the party, then "
         "reads it back and compares every key sent. --dry-run prints the request and sends nothing.",
-        example="  billit parties create --spec party.json --dry-run", write=True)
-    create.add_argument("--spec", required=True, metavar="FILE",
-                        help="JSON party body, or - for standard input (required).")
+        example="  billit parties create --file party.json --dry-run", write=True)
+    add_file(create, "party body")
     create.set_defaults(handler=create_party)
 
-    add_amend(sub, "parties", "party",
-              "  billit parties amend 53911563 --set Email=a@example.test --dry-run")
+    add_parties_edit(sub)

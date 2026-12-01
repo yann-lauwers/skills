@@ -2,7 +2,7 @@ from .. import assignment
 from ..batch import each
 from ..reconcile import reconcile
 from ..render import day, money, trim
-from ..surface import day_arg, group, new_command
+from ..surface import add_window, check_window, day_arg, group, new_command
 
 
 def assigned_orders(tx):
@@ -27,6 +27,7 @@ def in_window(tx, since, until):
 
 
 def list_bank(ns, app, out):
+    check_window(ns)
     rows = [t for t in app.pages("/v1/financialTransactions") if in_window(t, ns.since, ns.until)]
     if ns.unassigned:
         rows = [t for t in rows if not t.get("AssignedEntities")]
@@ -96,16 +97,13 @@ def register(commands):
                    "Reads the account's bank transactions and matches them to orders. Pick a command below.")
 
     lst = new_command(
-        sub, "list", "List bank transactions.",
+        sub, "list", "List bank transactions matching the filters.",
         "Reads every bank transaction Billit lists and prints id, value date, type, signed amount, counterparty, a "
         "trimmed note and the ids of the orders each is assigned to.",
-        example="  billit bank list --unassigned --since 2026-10-01")
+        example="  billit bank list --unassigned --since 2026-10-01 --until 2026-10-31", records=True)
     lst.add_argument("--unassigned", action="store_true",
                      help="Keep only transactions assigned to no entity (default: off, every transaction).")
-    lst.add_argument("--since", type=day_arg, metavar="D", default=None,
-                     help="Keep transactions valued on or after D as YYYY-MM-DD (default: no lower bound).")
-    lst.add_argument("--until", type=day_arg, metavar="D", default=None,
-                     help="Keep transactions valued on or before D as YYYY-MM-DD (default: no upper bound).")
+    add_window(lst, "transactions", "valued")
     lst.set_defaults(handler=list_bank)
 
     rec = new_command(
@@ -114,7 +112,7 @@ def register(commands):
         "has its amount, direction and a date within 60 days), ambiguous (several do) or none. An order named by no "
         "bank row is a candidate whatever its status, and a candidate no row matched is listed as orders-without-row. "
         "Writes nothing.",
-        example="  billit bank reconcile --since 2026-09-01")
+        example="  billit bank reconcile --since 2026-09-01", records=True)
     rec.add_argument("--since", type=day_arg, metavar="D", default=None,
                      help="Match only rows valued on or after D as YYYY-MM-DD (default: every unassigned row).")
     rec.set_defaults(handler=reconcile_bank)
@@ -124,7 +122,7 @@ def register(commands):
         "Writes to Billit through the portal: for each order it reads the transaction's payment page, checks the order "
         "is among the portal's candidates, posts one Add, then reads the transaction and the order back. --dry-run "
         "prints the form it would post and sends nothing.",
-        example="  billit bank assign 193758056 148812336 --dry-run", write=True)
-    asg.add_argument("tx", type=int, metavar="TXID", help="Bank transaction id (required).")
+        example="  billit bank assign --tx 193758056 148812336 148812337 --dry-run", write=True)
+    asg.add_argument("--tx", type=int, required=True, metavar="TXID", help="Bank transaction id (required).")
     asg.add_argument("orders", nargs="+", type=int, metavar="ORDERID", help="Order ids to assign it to (required).")
     asg.set_defaults(handler=assign_bank)

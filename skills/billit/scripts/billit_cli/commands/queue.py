@@ -42,7 +42,7 @@ def register(commands):
         sub, "list", "List the documents waiting in quick entry.",
         "Reads the quick-entry queue from the API and from the portal grid, and prints each queued file with its "
         "name and whether Billit marked it invalid, then the portal grid's document count.",
-        example="  billit queue list")
+        example="  billit queue list", records=True)
     lst.set_defaults(handler=list_queue)
 
     clear = new_command(

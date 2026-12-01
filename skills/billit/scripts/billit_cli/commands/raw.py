@@ -1,9 +1,10 @@
 import json
 
 from ..errors import USAGE, Fail
-from ..surface import new_command
+from ..surface import add_file, new_command, read_json_file
 
 API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+WRITE_DRY_RUN = "On a write, print the exact request and send nothing; a GET is sent either way (default: off, send)."
 
 
 def field_pairs(fields):
@@ -23,15 +24,11 @@ def typed(text):
         return text
 
 
-def body_of(ns, rt_stdin):
-    if ns.body and ns.field:
-        raise Fail(USAGE, "give --body or -F, not both")
-    if ns.body:
-        try:
-            handle = rt_stdin if ns.body == "-" else open(ns.body)
-            return json.loads(handle.read())
-        except (OSError, ValueError) as error:
-            raise Fail(USAGE, "cannot read the JSON body %s: %s" % (ns.body, error))
+def body_of(ns, rt):
+    if ns.file and ns.field:
+        raise Fail(USAGE, "give --file or -F, not both")
+    if ns.file:
+        return read_json_file(rt, ns.file)
     if ns.field:
         return {k: typed(v) for k, v in field_pairs(ns.field)}
     return None
@@ -39,14 +36,14 @@ def body_of(ns, rt_stdin):
 
 def api(ns, app, out):
     if ns.method == "GET":
-        if ns.body:
+        if ns.file:
             raise Fail(USAGE, "a GET carries no body; use -F for query parameters")
         params = ["%s=%s" % (k, v) for k, v in field_pairs(ns.field)]
         out.dump(app.all(ns.path, params) if ns.paginate else app.get(ns.path, params))
         return 0
     if ns.paginate:
         raise Fail(USAGE, "--paginate reads pages and applies to GET only")
-    data = app.write(ns.method, ns.path, body_of(ns, app.rt.stdin))
+    data = app.write(ns.method, ns.path, body_of(ns, app.rt))
     if app.dry_run:
         return 0
     if data is None:
@@ -72,20 +69,20 @@ def register(commands):
         commands, "api", "Call the Billit JSON API directly.",
         "Sends one request to the Billit JSON API and prints the JSON answer. GET reads; every other method writes "
         "to Billit, and --dry-run prints the exact request instead. For GET, -F adds query parameters and --paginate "
-        "prints every page as one list; for the others, -F builds the JSON body and --body reads it from a file.\n"
+        "prints every page as one list; for the others, -F builds the JSON body and --file reads it from a file.\n"
         "\n"
         "Billit's docs: https://docs.billit.be/llms.txt indexes every page, and a page's URL with .md appended gives "
         "its text. The API's spec: https://api.billit.be/swagger/docs/v1. A route in neither: try it with GET before "
         "calling it unavailable.",
-        example="  billit api GET /v1/orders --paginate", write=True)
+        example="  billit api GET /v1/orders --paginate\n  billit api POST /v1/parties --file party.json --dry-run",
+        write=True, dry_run_help=WRITE_DRY_RUN)
     sub.add_argument("method", choices=API_METHODS, metavar="METHOD",
                      help="HTTP method, GET POST PUT PATCH or DELETE (required).")
     sub.add_argument("path", metavar="PATH", help="API path such as /v1/projects (required).")
     sub.add_argument("-F", "--field", action="append", metavar="KEY=VALUE", default=None,
                      help="Query parameter on GET, top-level JSON body field otherwise, repeatable; a value that is "
                           "valid JSON is sent typed (default: none).")
-    sub.add_argument("--body", metavar="FILE", default=None,
-                     help="JSON file, or - for standard input, sent as the body of a write (default: none).")
+    add_file(sub, "body of a write", required=False)
     sub.add_argument("--paginate", action="store_true",
                      help="On GET, read pages of 120 until a short page and print one list (default: off, one request).")
     sub.set_defaults(handler=api)
@@ -95,7 +92,7 @@ def register(commands):
         "Opens a portal session with the API key's SSO token and sends one request through it. GET prints the page; "
         "POST writes to the portal as a urlencoded form built from -F, and --dry-run prints the form instead. The "
         "token and the cookies are never printed.",
-        example="  billit portal GET /TimeRegistration/Index", write=True)
+        example="  billit portal GET /TimeRegistration/Index", write=True, dry_run_help=WRITE_DRY_RUN)
     sub.add_argument("method", choices=["GET", "POST"], metavar="METHOD", help="HTTP method, GET or POST (required).")
     sub.add_argument("path", metavar="PATH", help="Portal path such as /Payment/Index (required).")
     sub.add_argument("-F", "--field", action="append", metavar="KEY=VALUE", default=None,

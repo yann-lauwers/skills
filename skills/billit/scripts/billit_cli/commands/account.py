@@ -24,5 +24,5 @@ def register(commands):
         commands, "whoami", "Prove the API key and show the account.",
         "Reads the account information Billit holds for the key in BILLIT_API_KEY and prints, for each company, its "
         "name, its party id and the API features it has enabled and disabled. A refused key exits 4.",
-        example="  billit whoami")
+        example="  billit whoami", records=True)
     sub.set_defaults(handler=whoami)

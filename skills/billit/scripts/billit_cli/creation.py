@@ -1,26 +1,22 @@
 import base64
-import json
 import os
 import re
 
 from .errors import DISAGREES, PRECONDITION, USAGE, Fail, WriteRefused
 from .records import Outcome, read_order, read_party
 from .render import digest
+from .surface import read_json_file
 
 MISSING = object()
 MIME = {".pdf": "application/pdf", ".xml": "text/xml", ".png": "image/png", ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg"}
 
 
-def load_spec(rt, source):
-    try:
-        handle = rt.stdin if source == "-" else open(source)
-        spec = json.loads(handle.read())
-    except (OSError, ValueError) as error:
-        raise Fail(USAGE, "cannot read the JSON spec %s: %s" % (source, error))
-    if not isinstance(spec, dict):
-        raise Fail(USAGE, "the spec is not a JSON object")
-    return spec
+def load_body(rt, source):
+    body = read_json_file(rt, source)
+    if not isinstance(body, dict):
+        raise Fail(USAGE, "%s holds no JSON object" % source)
+    return body
 
 
 def read_file(entry):
@@ -66,7 +62,7 @@ def cents(value):
 def totals_problems(spec):
     lines = spec.get("OrderLines") or []
     if not lines:
-        return ["the spec carries no OrderLines"]
+        return ["the order body carries no OrderLines"]
     problems = []
     sums = {"TotalExcl": 0, "TotalVAT": 0, "TotalIncl": 0}
     for index, line in enumerate(lines):
@@ -118,7 +114,7 @@ def ventilation_gaps(spec):
 
 def check_preconditions(app, spec):
     if not normal(spec.get("OrderNumber")):
-        raise Fail(PRECONDITION, "the spec carries no OrderNumber to check for a duplicate")
+        raise Fail(PRECONDITION, "the order body carries no OrderNumber to check for a duplicate")
     missing = ventilation_gaps(spec)
     if missing:
         raise Fail(PRECONDITION, "VentilationCode missing on " + ", ".join(missing))
