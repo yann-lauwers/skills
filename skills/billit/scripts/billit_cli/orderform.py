@@ -57,7 +57,7 @@ def moved(expected, actual):
 
 
 def project_id(app, order):
-    return pages.number_or_text(pages.find_input(app.portal_get(route(order) + "/EditOrder"), "ProjectID") or "")
+    return pages.project_input(app.portal_get(route(order) + "/EditOrder"))
 
 
 def project_of(fields):
@@ -67,7 +67,7 @@ def project_of(fields):
     return Project(int(values["ProjectID"]), values.get("ProjectName") or "")
 
 
-def project_change(app, order_id, target):
+def current_project(app, order_id, target):
     order = app.get("/v1/orders/%s" % order_id)
     fields = read(app, order)
     if "ProjectID" not in dict(fields):
@@ -80,7 +80,7 @@ def project_change(app, order_id, target):
 
 
 def set_project(app, order_id, target):
-    order, fields, current = project_change(app, order_id, target)
+    order, fields, current = current_project(app, order_id, target)
     if (current and current.id) == (target and target.id):
         return "%s  ProjectID: already %s" % (order_id, label(current))
     change = "%s  ProjectID: %s → %s" % (order_id, label(current), label(target))

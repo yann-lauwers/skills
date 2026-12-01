@@ -5,7 +5,7 @@ from ..surface import new_command
 
 FORM_ONLY = ("ProjectID", "ProjectName")
 SET_HELP = ("Dotted path and new value, repeatable; a number segment indexes a list, and the value takes the type "
-            "the field has now.")
+            "the field has now")
 
 
 def set_pairs(texts):
@@ -48,13 +48,13 @@ def edit_orders(ns, app, out):
     moves_project = ns.project is not None or ns.clear_project
     if not changes and not moves_project:
         raise Fail(USAGE, "name a change: --set, --project or --clear-project")
-    target = projects.resolve(app, ns.project) if ns.project is not None else None
+    target = projects.resolve(app, ns.project)
 
     def edit_one(order_id):
         lines = []
         if changes:
             if moves_project:
-                orderform.project_change(app, order_id, target)
+                orderform.current_project(app, order_id, target)
             lines.append(replaced(app, "orders", order_id, changes))
         if moves_project:
             lines.append(orderform.set_project(app, order_id, target))
@@ -88,7 +88,7 @@ def add_orders_edit(sub):
         "first. --dry-run prints each change, with the project's name, and the API request, and sends nothing.",
         example="  billit orders edit --project Nexus 158283043 158283168 --dry-run", write=True)
     command.add_argument("--set", action="append", metavar="PATH=VALUE", default=None,
-                         help=SET_HELP + " ProjectID goes through --project (default: none).")
+                         help=SET_HELP + "; ProjectID goes through --project (default: none).")
     which = command.add_mutually_exclusive_group()
     which.add_argument("--project", metavar="REF", default=None,
                        help="Put the orders on this project: %s (default: leave it)." % projects.REF_HELP)
@@ -104,6 +104,6 @@ def add_parties_edit(sub):
         "Writes to Billit. " + VERIFY + " --dry-run prints the full request and sends nothing.",
         example="  billit parties edit --set Email=a@example.test 36590609 --dry-run", write=True)
     command.add_argument("--set", action="append", required=True, metavar="PATH=VALUE",
-                         help=SET_HELP[:-1] + " (required).")
+                         help=SET_HELP + " (required).")
     command.add_argument("id", type=int, metavar="ID", help="Id of the party to change (required).")
     command.set_defaults(handler=edit_party)

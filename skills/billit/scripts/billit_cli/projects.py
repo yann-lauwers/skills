@@ -8,6 +8,8 @@ REF_HELP = "the project's exact name or its id, as billit projects list shows th
 
 
 def resolve(app, ref):
+    if ref is None:
+        return None
     hits = [p for p in app.all("/v1/projects") if str(p.get("ProjectID")) == ref or p.get("ProjectName") == ref]
     if len(hits) != 1:
         found = "no project" if not hits else "%d projects" % len(hits)

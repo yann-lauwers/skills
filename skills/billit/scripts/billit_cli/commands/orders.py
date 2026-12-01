@@ -42,7 +42,7 @@ def on_project(app, candidates, project, limit):
 
 def selected(app, ns):
     check_window(ns)
-    project = projects.resolve(app, ns.project) if ns.project is not None else None
+    project = projects.resolve(app, ns.project)
     found = []
     for order in app.pages("/v1/orders"):
         if match_order(order, ns):

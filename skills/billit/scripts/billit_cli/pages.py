@@ -35,11 +35,15 @@ def number_or_text(value):
     return int(value) if value.isdigit() else value
 
 
+def project_input(html):
+    return number_or_text(find_input(html, "ProjectID") or "")
+
+
 def order_form(html):
     category = find_input(html, "Order_CostCategoryCode")
     if category is None:
         raise Fail(PRECONDITION, "the order form carries no Order_CostCategoryCode input")
-    return {"CostCategoryCode": number_or_text(category), "ProjectID": number_or_text(find_input(html, "ProjectID") or "")}
+    return {"CostCategoryCode": number_or_text(category), "ProjectID": project_input(html)}
 
 
 def grid_tiles(html):

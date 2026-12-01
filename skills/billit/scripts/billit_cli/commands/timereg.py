@@ -26,7 +26,7 @@ def entries(app, ns, project):
 
 def list_time(ns, app, out):
     check_window(ns)
-    project = projects.resolve(app, ns.project) if ns.project is not None else None
+    project = projects.resolve(app, ns.project)
     found = entries(app, ns, project)
     if ns.json:
         out.dump(found)
