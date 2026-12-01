@@ -4,8 +4,8 @@ import json
 import re
 from collections import namedtuple
 
-from . import pages
-from .errors import PRECONDITION, USAGE, WriteRefused, Fail
+from . import orderform, pages
+from .errors import USAGE, WriteRefused, Fail
 
 STRIP = frozenset()
 RENEWED = (
@@ -151,31 +151,15 @@ def portal_day(iso):
     return "%s/%s/%s" % (iso[8:10], iso[5:7], iso[0:4])
 
 
-def restore_paid_date(app, record_id, iso):
-    page = "/Order/Cost/Invoice/%s/EditOrder" % record_id
-    fields = pages.serialize_form(app.portal_get(page), "orderform")
-    if not any(name == "Order.PaidDate" for name, _ in fields):
-        raise Fail(PRECONDITION, "the order form carries no Order.PaidDate field")
-    done, swapped = [], False
-    for name, value in fields:
-        if name == "Order.PaidDate" and not swapped:
-            value, swapped = portal_day(iso), True
-        done.append((name, value))
-    text = app.portal_post("/Order/Cost/Invoice/%s/EditOrderUpdate" % record_id, done,
-                           {"X-Requested-With": "XMLHttpRequest"})
-    try:
-        ok = json.loads(text).get("Success") is True
-    except (ValueError, AttributeError):
-        ok = False
-    if not ok:
-        raise Fail(PRECONDITION, "the portal did not accept the restored paid date")
+def restore_paid_date(app, order, iso):
+    orderform.post(app, order, orderform.swapped(orderform.read(app, order), {"Order.PaidDate": portal_day(iso)}))
 
 
 def verify(app, kind, record_id, before, named):
     read = READERS[kind]
     after = read(app, record_id)
     if kind == "orders" and paid_date_moved(before, after, named):
-        restore_paid_date(app, record_id, before[PAID_DATE])
+        restore_paid_date(app, after, before[PAID_DATE])
         after = read(app, record_id)
     return differences(before, after, named)
 

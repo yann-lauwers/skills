@@ -1,8 +1,10 @@
-from .. import creation, records
+from concurrent.futures import ThreadPoolExecutor
+
+from .. import creation, orderform, projects, records
 from ..batch import each
 from ..render import day, money
-from .amend import add_amend, report
-from ..surface import day_arg, group, new_command
+from ..surface import add_file, add_window, check_window, group, new_command
+from .edit import add_orders_edit, report
 
 
 READ_WORKERS = 4
@@ -24,14 +26,30 @@ def match_order(order, ns):
     return True
 
 
+def on_project(app, candidates, project, limit):
+    app.ensure_session()
+    found = []
+    with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
+        for start in range(0, len(candidates), READ_WORKERS):
+            chunk = candidates[start:start + READ_WORKERS]
+            for order, project_id in zip(chunk, pool.map(lambda o: orderform.project_id(app, o), chunk)):
+                if project_id == project.id:
+                    found.append(order)
+                    if limit and len(found) >= limit:
+                        return found
+    return found
+
+
 def selected(app, ns):
+    check_window(ns)
+    project = projects.resolve(app, ns.project)
     found = []
     for order in app.pages("/v1/orders"):
         if match_order(order, ns):
             found.append(order)
-            if ns.limit and len(found) >= ns.limit:
+            if not project and ns.limit and len(found) >= ns.limit:
                 break
-    return found
+    return on_project(app, found, project, ns.limit) if project else found
 
 
 def list_orders(ns, app, out):
@@ -80,29 +98,31 @@ def get_orders(ns, app, out):
 
 
 def create_order(ns, app, out):
-    return report(out, creation.create_order(app, creation.load_spec(app.rt, ns.spec)))
+    return report(out, creation.create_order(app, creation.load_body(app.rt, ns.file)))
 
 
 def register(commands):
-    _, sub = group(commands, "orders", "List, read, create and amend orders.",
+    _, sub = group(commands, "orders", "List, read, create and edit orders.",
                    "Reads and writes the account's orders: purchase invoices and credit notes (cost) and sales "
                    "invoices (income). Pick a command below.")
 
     lst = new_command(
-        sub, "list", "List orders, filtered in code.",
+        sub, "list", "List orders matching the filters.",
         "Reads every order Billit lists, keeps those matching the filters and prints id, number, date, party, total "
-        "including VAT and status. The listing omits suppliers and lines; use orders get for those.",
-        example="  billit orders list --direction cost --since 2026-09-01")
+        "including VAT and status. The listing omits suppliers and lines; use orders get for those. Billit's listing "
+        "carries no project, so --project reads the portal form of every order the other filters keep, four at a "
+        "time: narrow with --direction and --since first.",
+        example="  billit orders list --direction cost --since 2026-09-01 --until 2026-09-30 --project Nexus",
+        records=True)
     lst.add_argument("--direction", choices=["cost", "income"], default=None,
                      help="Keep cost (purchase) or income (sales) orders (default: both).")
     lst.add_argument("--party", type=int, metavar="ID", default=None,
                      help="Keep orders of this counterparty party id (default: every party).")
     lst.add_argument("--status", metavar="S", default=None,
                      help="Keep orders with this OrderStatus, such as Paid (default: every status).")
-    lst.add_argument("--since", type=day_arg, metavar="D", default=None,
-                     help="Keep orders dated on or after D as YYYY-MM-DD (default: no lower bound).")
-    lst.add_argument("--until", type=day_arg, metavar="D", default=None,
-                     help="Keep orders dated on or before D as YYYY-MM-DD (default: no upper bound).")
+    add_window(lst, "orders", "dated")
+    lst.add_argument("--project", metavar="REF", default=None,
+                     help="Keep orders on this project: %s (default: any project or none)." % projects.REF_HELP)
     lst.add_argument("--number", metavar="N", default=None,
                      help="Keep the order with this exact number (default: every number).")
     lst.add_argument("--limit", type=int, metavar="N", default=0,
@@ -114,12 +134,12 @@ def register(commands):
         "Reads each order from the API and its edit form from the portal, four at a time, and prints the order with "
         "its title (the portal's Objet) and the cost category code and project id only the form carries. With --json it prints a list holding one record per "
         "id, with CostCategoryCode and ProjectID added. A form that cannot be parsed exits 7.",
-        example="  billit orders get 148812336 --json")
+        example="  billit orders get 158283043 158283168", records=True)
     get.add_argument("ids", nargs="+", type=int, metavar="ID", help="Order ids to read (required).")
     get.set_defaults(handler=get_orders)
 
     create = new_command(
-        sub, "create", "Create an order from a JSON spec.",
+        sub, "create", "Create an order from a JSON file.",
         "Writes to Billit: reads a JSON order body, refuses a duplicate order number or lines that do not add up to "
         "the totals, posts the order, then reads it back and compares totals, lines, every ventilation code, the "
         "PDF's bytes and the cost category and project. --dry-run prints the request and sends nothing.\n"
@@ -135,10 +155,8 @@ def register(commands):
         "TotalIncl, matching the lines.\n"
         "- OrderPDF: {\"path\": FILE}, a PDF read and sent as base64. A Peppol XML from the queue: its PDF in "
         "OrderPDF, the XML itself in Attachments as [{\"path\": FILE}].",
-        example="  billit orders create --spec order.json --dry-run", write=True)
-    create.add_argument("--spec", required=True, metavar="FILE",
-                        help="JSON order body, or - for standard input (required).")
+        example="  billit orders create --file order.json --dry-run", write=True)
+    add_file(create, "order body")
     create.set_defaults(handler=create_order)
 
-    add_amend(sub, "orders", "order",
-              "  billit orders amend 130356834 --set Comments=x --dry-run")
+    add_orders_edit(sub)

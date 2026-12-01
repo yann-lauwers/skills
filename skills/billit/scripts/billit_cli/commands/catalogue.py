@@ -39,10 +39,10 @@ def list_categories(ns, app, out):
 
 def register(commands):
     _, projects = group(commands, "projects", "List the account's projects.",
-                        "Reads the projects time registrations are booked on. Pick a command below.")
+                        "The account's projects. Pick a command below.")
     lst = new_command(projects, "list", "List projects.",
                       "Reads every project Billit lists and prints id, name, customer, start date and status.",
-                      example="  billit projects list")
+                      example="  billit projects list", records=True)
     lst.set_defaults(handler=list_projects)
 
     _, cats = group(commands, "categories", "List the portal's cost categories.",
@@ -50,5 +50,5 @@ def register(commands):
     lst = new_command(cats, "list", "List cost categories.",
                       "Reads the account's company page in the portal and prints each distinct cost category code with "
                       "its name and specification.",
-                      example="  billit categories list --json")
+                      example="  billit categories list", records=True)
     lst.set_defaults(handler=list_categories)

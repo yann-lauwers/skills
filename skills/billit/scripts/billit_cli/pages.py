@@ -35,14 +35,15 @@ def number_or_text(value):
     return int(value) if value.isdigit() else value
 
 
+def project_input(html):
+    return number_or_text(find_input(html, "ProjectID") or "")
+
+
 def order_form(html):
-    found = {}
-    for key, ident in (("CostCategoryCode", "Order_CostCategoryCode"), ("ProjectID", "ProjectID")):
-        value = find_input(html, ident)
-        if value is None:
-            raise Fail(PRECONDITION, "the order form carries no %s input" % ident)
-        found[key] = number_or_text(value)
-    return found
+    category = find_input(html, "Order_CostCategoryCode")
+    if category is None:
+        raise Fail(PRECONDITION, "the order form carries no Order_CostCategoryCode input")
+    return {"CostCategoryCode": number_or_text(category), "ProjectID": project_input(html)}
 
 
 def grid_tiles(html):
