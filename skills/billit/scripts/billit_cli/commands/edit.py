@@ -75,7 +75,8 @@ def edit_party(ns, app, out):
 
 VERIFY = ("Each --set reads the full record, changes only the named paths, posts the whole record back through the "
           "API, reads it again and compares every key; a key lost or changed outside the named paths exits 5 with "
-          "the diff.")
+          "the diff. A sales invoice is posted without its PDF, so Billit generates a new one from the changed "
+          "record.")
 
 
 def add_orders_edit(sub):

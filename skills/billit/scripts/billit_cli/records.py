@@ -97,7 +97,9 @@ def billit_snapshot(entry):
 def sendable(app, kind, body):
     send = {k: v for k, v in body.items() if k not in STRIP}
     if kind == "orders":
-        if send.get("OrderPDF"):
+        if send.get("OrderDirection") == "Income":
+            send.pop("OrderPDF", None)
+        elif send.get("OrderPDF"):
             send["OrderPDF"] = file_entry(app, send["OrderPDF"])
         if send.get("Attachments"):
             send["Attachments"] = [file_entry(app, a) for a in send["Attachments"] if not billit_snapshot(a)]
