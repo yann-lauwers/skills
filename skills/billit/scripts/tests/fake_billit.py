@@ -58,6 +58,11 @@ class FakeBillit(Transport):
             return self.answer(200, {"ssoToken": "token"})
         if path == "/v1/projects":
             return self.answer(200, {"Items": self.projects})
+        if path == "/v1/orders" and method == "POST":
+            sent = json.loads(body)
+            kept = self.orders[sent["OrderID"]].get("OrderPDF")
+            self.orders[sent["OrderID"]] = dict(sent, OrderPDF=kept) if kept else sent
+            return self.answer(200, sent["OrderID"])
         if path.startswith("/v1/orders/"):
             order_id = int(path.rsplit("/", 1)[1])
             return self.answer(200, self.orders[order_id]) if order_id in self.orders else self.answer(404, {})

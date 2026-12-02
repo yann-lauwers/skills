@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from fake_billit import FakeBillit, run_cli
@@ -55,6 +56,18 @@ class OrdersEditProject(unittest.TestCase):
         self.fake.order_form(158283043)
         code, _, _ = run_cli(self.fake, "orders", "edit", "--project", "nexus", "158283043")
         self.assertEqual(code, 2)
+
+
+class OrdersEditSet(unittest.TestCase):
+    def test_a_sales_invoice_is_posted_without_its_generated_pdf(self):
+        invoice = {"OrderID": 160962729, "OrderDirection": "Income", "OrderType": "Invoice", "Reference": "",
+                   "OrderPDF": {"FileID": "generated", "FileName": "Facture_15.pdf"}}
+        fake = FakeBillit([NEXUS], {160962729: invoice})
+        fake.order_form(160962729)
+        code, _, _ = run_cli(fake, "orders", "edit", "--set", "Reference=PO-7", "160962729")
+        self.assertEqual(code, 0)
+        posted = [json.loads(body) for _, path, body in fake.writes if path == "/v1/orders"]
+        self.assertEqual([("OrderPDF" in sent, sent["Reference"]) for sent in posted], [(False, "PO-7")])
 
 
 class TimeAddProject(unittest.TestCase):
