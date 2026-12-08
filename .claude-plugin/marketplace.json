@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "continuous-compaction",
-      "source": "./plugins/continuous-compaction",
-      "description": "Summarizes a conversation when a turn ends above a fill floor, then continues it. /compaction shows and changes the floor for one conversation or all of them."
+      "name": "compaction-rearm",
+      "source": "./plugins/compaction-rearm",
+      "description": "Captures the skills a session loaded and the files it wrote before a compaction, and re-injects them on the next prompt with a warning that the summary is history, not current state."
     },
     {
       "name": "codex-local-instructions",

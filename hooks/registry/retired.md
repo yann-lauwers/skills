@@ -4,6 +4,10 @@
 - Retirements up to 2026-10-07, and the retired verdicts and pattern names → `registry/retired-to-2026-10-07.md`.
 - A clause states what the check did, why it went, and its successor or that there is none; measurements and the argument behind it are in git history.
 
+## The continuous-compaction plugin's narrowing, 2026-12-08
+
+The plugin's hooks module compacted a conversation once a turn ended above a fill floor, held the compaction while dispatched work ran, and served `/compaction`; it went on the owner's word, since Claude Code's own compaction replaces it. It wrote no registry rows from 2.0.0, so no id retires. Its capture and re-injection hooks stay, renamed `compaction-rearm`.
+
 ## The domain-canon plugin's removal, 2026-11-12
 
 **Retired ids — `canon-read-first`, `canon-map-injection`, `canon-read-credit`** (2026-11-12). The gate refused a call running in, or naming, a directory whose `GLOSSARY.md` and `docs/adr/*.md` the session had not read whole; the injection put the root `GLOSSARY-MAP.md` into context at session start; the credit recorded each whole canon read in the ledger the gate read. They went with the `domain-canon` plugin, removed on the owner's word. No successor.

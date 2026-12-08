@@ -1,0 +1,61 @@
+{
+  "name": "compaction-rearm",
+  "displayName": "Compaction Rearm",
+  "version": "1.0.0",
+  "description": "Captures the skills a session loaded and the files it wrote before a compaction, and re-injects them on the next prompt with a warning that the summary is history, not current state.",
+  "author": {
+    "name": "Yann Lauwers",
+    "url": "https://github.com/yann-lauwers"
+  },
+  "homepage": "https://github.com/yann-lauwers/skills/tree/main/plugins/compaction-rearm",
+  "license": "MIT",
+  "keywords": [
+    "context",
+    "compaction"
+  ],
+  "hooks": {
+    "InstructionsLoaded": [
+      {
+        "matcher": "session_start|include|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-capture.py\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-rearm.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
