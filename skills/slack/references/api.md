@@ -4,17 +4,14 @@
 
 ## Endpoint + auth
 
-- `POST https://slack.com/api/<method>` for writes and reads alike, `Content-Type: application/json; charset=utf-8`; the charset carries non-ASCII content.
-- `<NAME>` → the item the project's instructions name for the user (default) or the bot, in its `keyless` form.
-- Build every JSON body with `jq -nc`, never with shell-escaped `-d` text.
-- Every call takes this form; the token reaches curl through `--variable`, never argv:
+- `${CLAUDE_SKILL_DIR}/scripts/slack-api <method> "$PAYLOAD"` POSTs to `https://slack.com/api/<method>` as `application/json; charset=utf-8`; the charset carries non-ASCII content.
+- It prints the response; `ok` not true → exit 1, `{ok, error}` on stderr · no readable response → exit 3 · key unset → exit 4.
+- Build every JSON body with `jq -nc`, never with shell-escaped text.
+- Every call takes this form:
 
 ```bash
-RESP=$(keyless run -s SLACK_TOKEN=<NAME> -- curl -sS -X POST https://slack.com/api/<method> \
-  --variable %SLACK_TOKEN --expand-header 'Authorization: Bearer {{SLACK_TOKEN}}' \
-  -H "Content-Type: application/json; charset=utf-8" --data "$PAYLOAD")
+RESP=$("${CLAUDE_SKILL_DIR}/scripts/slack-api" <method> "$PAYLOAD")
 printf '%s' "$RESP" | jq -c '{ok, error}'
-[ "$(printf '%s' "$RESP" | jq -r '.ok')" = "true" ] || exit 1
 ```
 
 ## Method traps
@@ -36,8 +33,8 @@ printf '%s' "$RESP" | jq -c '{ok, error}'
 ## Error handling
 
 - `ok: false` → surface `error` verbatim; never retry blind, each code takes its own action.
-- A response that could not be read → the write may have landed: read `conversations.history` on the target first. Absent → retry, an upload reusing its `file_id` · present once → report its `ts`, no second send · present twice → tell the user and offer `chat.delete` on the duplicate's `ts`.
-- `invalid_auth` / `not_authed` / `token_revoked` → ask the user to reinstall the bot's app (`references/config.md`) and refresh the matching item.
+- A response that could not be read (exit 3) → the write may have landed: read `conversations.history` on the target first. Absent → retry, an upload reusing its `file_id` · present once → report its `ts`, no second send · present twice → tell the user and offer `chat.delete` on the duplicate's `ts`.
+- `invalid_auth` / `not_authed` / `token_revoked` → ask the user to reinstall the bot's app (`references/config.md`) and refresh the matching key.
 - `missing_scope`, often with a `needed` field → ask the user to add the scope on the bot's app (`references/config.md`) and reinstall.
 - `not_in_channel` / `channel_not_found` → the token's user or bot is not in the channel: the bot → ask the user to `/invite @<handle>` there, the handle from the project's instructions · the configured user → ask them to join · the other token is in it → offer posting under it, never switch.
 - `msg_too_long` (40k chars) · `no_text` · `invalid_blocks` → fix the payload.
@@ -48,8 +45,7 @@ printf '%s' "$RESP" | jq -c '{ok, error}'
 - The `x-oauth-scopes` response header on any call is what a token may do:
 
 ```sh
-keyless run -s T=<NAME> -- curl -sS -D - -o /dev/null -X POST https://slack.com/api/auth.test --variable %T --expand-header 'Authorization: Bearer {{T}}' | grep -i '^x-oauth-scopes'
+"${CLAUDE_SKILL_DIR}/scripts/slack-api" --scopes auth.test
 ```
 
-- Provenance: 2026-10-02, the text above with the nexus bot token, curl through `keyless run` → the header listed 15 scopes.
 - A scope added on the app's OAuth page takes effect only after the app is reinstalled.

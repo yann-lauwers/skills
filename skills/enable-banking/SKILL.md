@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # enable-banking
 
-Needs: `EB_KEY` — the environment's application private key (PEM); the project's command exits naming it when unset.
+Needs an Enable Banking application private key, one per application and environment.
 
 ## The entity's own choices
 
@@ -16,7 +16,7 @@ Needs: `EB_KEY` — the environment's application private key (PEM); the project
 ## Resolve the entity before the first call
 
 - Read the resolved entity's block where the project's instructions place it: application id per environment, the ASPSP each account is linked at, the account keys those links feed.
-- The secrets-store item is read, never derived: `applications.<env>.secret` in that block.
+- The key's name is read, never derived: `applications.<env>.secret` in that block.
 - No such block → ask which holder; never fall back to another entity's application.
 
 ## Payment initiation
@@ -38,7 +38,7 @@ Needs: `EB_KEY` — the environment's application private key (PEM); the project
 
 | If the task is | Read |
 | --- | --- |
-| registering the application, generating its key pair, whitelisting an account, or putting the key in the secrets store | `references/setup.md` |
+| registering the application, generating its key pair, whitelisting an account, or storing the key | `references/setup.md` |
 | linking an account, re-linking one whose authorisation expired, or reading what a link returned | `references/authorisation.md` |
 | calling an endpoint, signing a request, paging a response, or reading an error | `references/api.md` |
 | a fetch that returned fewer transactions than expected, or a history that stops short | `references/api.md` § The two limits |

@@ -3,17 +3,16 @@ name: garmin
 description: >-
   Mints and re-mints a Garmin Connect login's tokens. Use on "garmin token expired", "garmin login",
   or a Garmin call failing on "Token is not active", `GarminConnectAuthenticationError` or a 429;
-  also before a Garmin login runs or its item is read from the secrets store.
+  also before a Garmin login runs.
 ---
 
 # Garmin
 
-Needs: `GARMIN_EMAIL` and `GARMIN_PASSWORD` — one person's Garmin Connect login, read only by the repo's login command; unset → the command prompts in the user's own shell.
+Needs a Garmin Connect login, one per person; the repo's login command prompts for it in the user's own shell when it is unset.
 
 ## Whose login
 
-- Which item holds whose login, and the command that logs one in → as the project's instructions state them; none stated → ask the user.
-- A person with no login item → hand the user its spec per /proton , named as the project's instructions give.
+- Whose login is whose, and the command that logs one in → as the project's instructions state them; none stated → ask the user.
 
 ## Tokens
 
@@ -27,5 +26,5 @@ Needs: `GARMIN_EMAIL` and `GARMIN_PASSWORD` — one person's Garmin Connect logi
 - The user mints in their own terminal — never through the session, never behind `!`: the login can stop on a password or MFA prompt, and everything a `!` command prints lands in the transcript.
 - Repeat logins are 429'd account-wide.
 - Two logins at once invalidate each other.
-- Check the person and the item against each other before it runs: a mint carrying another person's login writes that account's data under the person it names and exits 0.
+- Check the person and the login against each other before it runs: a mint carrying another person's login writes that account's data under the person it names and exits 0.
 - The login runs as the project's instructions give it.

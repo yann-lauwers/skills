@@ -5,7 +5,7 @@
 # ///
 """Watch one Slack conversation for a reply to a question; print one JSON line, then exit.
 
-The token is read from $SLACK_TOKEN, injected by `keyless run`. It is never printed, logged
+The token is read from $SLACK_TOKEN. It is never printed, logged
 or passed to the classifier child; only len() of it reaches stderr.
 
 Lines: ANSWERED | QUESTION_BACK | NEW_MESSAGE (terminal, a fresh watch follows) ·
@@ -370,7 +370,8 @@ def main(argv: list[str]) -> int:
     args = parse_args(argv)
     token = os.environ.get(TOKEN_ENV, "")
     if not token:
-        fail("auth", f"${TOKEN_ENV} is empty; launch under keyless run", EXIT_AUTH, channel=args.channel)
+        sys.stderr.write(f"{TOKEN_ENV} is unset\n")
+        fail("auth", f"{TOKEN_ENV} is unset", EXIT_AUTH, channel=args.channel)
     lock = None if args.once else take_lock(args)
     log(f"token present ({len(token)} chars); channel={args.channel} after={args.after} "
         f"from={args.from_users or 'anyone'} classify={'on' if args.question and not args.no_classify else 'off'}")

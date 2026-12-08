@@ -12,9 +12,9 @@
 
 ## Step 2 — Read it once
 
-1. Run `keyless run -s SLACK_TOKEN=<NAME> -- ${CLAUDE_SKILL_DIR}/scripts/watch-reply.py --channel <D…> --after <ts> --from <U…> --question @<path> --once`; `<NAME>` → the token that sent the question.
+1. Run `${CLAUDE_SKILL_DIR}/scripts/watch-reply.py --channel <D…> --after <ts> --from <U…> --question @<path> --once` under the key that sent the question.
 2. `ANSWERED` / `QUESTION_BACK` / `NEW_MESSAGE` → the reply is already there: act on it per the verdict table and stop.
-3. `WATCHER_ERROR` with `error=auth` → the token did not reach the script, the vault-scoped session is locked or dead: route to /keyless and stop; never arm a watcher with no token.
+3. `WATCHER_ERROR` with `error=auth` → the key is unset or refused: report `detail` and stop; a watcher arms only after a read succeeds.
 4. A `--once` read takes no lock and starts nothing, so it is safe against a conversation another watcher already holds.
 5. Done when the once-line is `WAITING`.
 
@@ -23,8 +23,7 @@
 1. Call Bash with `run_in_background: true`, `description: "Slack reply from <name>"` and this command, which is the whole of arming it:
 
 ```sh
-keyless run -s SLACK_TOKEN=<NAME> -- \
-  ${CLAUDE_SKILL_DIR}/scripts/watch-reply.py --channel <D…> --after <ts> --from <U…> --question @<path>
+${CLAUDE_SKILL_DIR}/scripts/watch-reply.py --channel <D…> --after <ts> --from <U…> --question @<path>
 ```
 
 2. Watcher tuning flags go after the script, and only when the user set them → `--interval` (120 s) · `--nudge-after` (4 h) · `--blind-after` (3600 s) · `--model` · `--no-classify`.
@@ -32,8 +31,8 @@ keyless run -s SLACK_TOKEN=<NAME> -- \
 4. The probe prints nothing until a reply needs the session; the next line wakes it, and the verdict is the last `{` line of the task's output file.
 5. Done when the task id is printed and the turn has ended; nothing polls from this side.
 
-- `keyless run` reads the item once and leaves the value in the watcher's environment for the watch's whole life; the vault must be readable when the watcher starts.
-- A launch failing on auth → report it, never retry it blind; the vault is the user's to unlock.
+- The watcher reads the key once at launch and holds it for the watch's whole life.
+- A launch failing on auth → report it and stop.
 - A watch dies with its session → the closing line or handoff carries the arm command.
 
 ## Step 4 — Act on each line
@@ -47,7 +46,7 @@ keyless run -s SLACK_TOKEN=<NAME> -- \
 | `QUESTION_BACK` | The watcher has exited. Answer it: draft per `cookbook/dm-user.md` (continuing conversation, no greeting), send, then arm a new watch from Step 1 with the new message's `ts` as `--after`. |
 | `NEW_MESSAGE` | The watcher has exited without a classifier verdict (`classifier_error` says why, or none was requested). Read `text` and judge it yourself; arm a new watch if it was an ack. |
 | `STALE` | No reply for `--nudge-after`; the watcher has exited. Read the watched person's roster entry in the project's instructions first: a standing rule there barring nudges → report the staleness to the user, send nothing, and re-arm with the line's `rearm` (`--after <last_ts> --nudge-after 0`) replacing their namesakes. No such rule → post `up` followed by `question_permalink` on its own line, per the register's nudge shape, then re-arm with `--after <the nudge's ts>`. |
-| `WATCHER_ERROR` | `error=auth` or `channel_not_found` → the watcher has exited; report `detail`. Auth routes to /keyless , an item missing from the vault to /proton ; a retry from here reads the same locked store. `error=blind` → no read landed for the whole blind window: report it and arm a fresh watch from Step 1. `error=duplicate` → another watcher holds this conversation; report it and leave that one in place. Any other → report `detail`; the watcher has exited. |
+| `WATCHER_ERROR` | `error=auth` or `channel_not_found` → the watcher has exited; report `detail`. `error=blind` → no read landed for the whole blind window: report it and arm a fresh watch from Step 1. `error=duplicate` → another watcher holds this conversation; report it and leave that one in place. Any other → report `detail`; the watcher has exited. |
 | anything else | Report the raw line and stop. Never infer an action from an unknown verdict. |
 
 1. Parse the last `{` line, look up `verdict`, carry out the row.
