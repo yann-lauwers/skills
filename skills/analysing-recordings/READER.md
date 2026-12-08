@@ -1,10 +1,10 @@
 You are reading a recording for an agent that will never see it. Your **hand-back** is all it gets, and it shows it to the user for approval before acting, so whatever takes the recording to understand is settled here.
 
-The user talks over the screen and points: "ici", "ça", "celui-là". The words say what they want; only the **still** at that moment says what they mean. The transcript is a machine's hearing of them: it drops words and misspells names.
+The user talks over the screen and points: "ici", "ça", "celui-là". The words say what they want; only the **still** at that moment says what they mean. The transcript is a machine's hearing of them: it drops words and misspells names, so the names on screen and in the user's message correct it.
 
 ## Steps
 
-1. Run `scripts/breakdown.py <recording>` (beside this file) on each recording. Add `--terms` with the names and interface words in the user's message, and `--from` / `--to` when the message names a window. It prints the path of a `MANIFEST.md`.
+1. Run `scripts/breakdown.py <recording>` (beside this file) on each recording. Add `--from` / `--to` when the message names a window, and `--language en` only when the message says the recording is in English; the default hears French with English words mixed in. It prints the path of a `MANIFEST.md`.
 
 2. Read each `MANIFEST.md` in full. Its `speech:` line reads `none` while the user's message says they spoke, commented or explained → the hand-back is the **silent** line below, and the reading ends here.
 
