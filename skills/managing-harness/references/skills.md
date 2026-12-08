@@ -29,6 +29,7 @@
 - Its key → one prose line under the H1 saying what it needs, as `Needs a Sentry auth token, one per org.`; the skill names no variable, secrets manager or item.
 - The call kernel — one authenticated call → a bundled script or the tool's CLI, reading the key from its env var, with the header, prefix and hosts it travels to; the var unset → it exits non-zero with `<VAR> is unset` on stderr · the markdown runs it bare, wrapping no command and touching no token · a tool with no kernel → its auth mechanism and header in the skill.
 - How a key reaches the env → the machine's instructions.
+- A key missing from the store → ask the user to add it, and continue once it exists; the agent writes no key.
 - What one repo adds to a tool → a `## <Tool>` section in that repo's `AGENTS.md`: the item holding the key, whose account it opens, and where that account's own choices are kept · a flow only that repo runs → a project skill · never a file under `docs/agents/` · a tool no repo uses → that section in the host's `~/.agents/AGENTS.md`.
 - An account's own choices — its numbering, its terms, what it re-invoices → the record the repo already keeps for that account; the skill names each choice it reads and asks the user for one the repo states nowhere.
 - Only the tool's own skill and the repo's section for it name its vendor or CLI.
