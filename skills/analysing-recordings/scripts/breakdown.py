@@ -1,7 +1,11 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
-# dependencies = []
+# requires-python = ">=3.13"
+# dependencies = [
+#     "mlx-speech @ git+https://github.com/appautomaton/mlx-speech@149e9db7204f7b98e1d4b744605c55e4c92adb0e",
+#     "huggingface-hub>=1.8,<2",
+#     "numpy",
+# ]
 # ///
 """Break a recording into the moments worth looking at: stills, contact sheets and what was said."""
 
@@ -18,15 +22,24 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-MODEL_DIR = Path.home() / ".local/share/whisper-models"
-MODELS = ["ggml-large-v3.bin", "ggml-large-v3-turbo-q5_0.bin", "ggml-large-v3-turbo.bin"]
-INSTALL = ("brew install ffmpeg whisper-cpp, and a multilingual model from "
-           "https://huggingface.co/ggerganov/whisper.cpp/tree/main "
-           f"(ggml-large-v3.bin) in {MODEL_DIR}")
+import numpy as np
 
-SILENCE_FILTER = "silencedetect=noise=-35dB:d=0.5"
-LONGEST_PIECE_WHISPER_HEARS_SECONDS = 28.0
+MODEL_REPO = "appautomaton/cohere-asr-mlx"
+MODEL_REVISION = "7b94c61ed284f07c24deaeec175698a441e5076c"
+MODEL_DIR = Path.home() / ".local/share/speech-models/cohere-asr-mlx"
+MODEL_WEIGHTS = MODEL_DIR / "mlx-int8"
+INSTALL = "brew install ffmpeg uv"
+
+SAMPLE_RATE = 16000
+FRAME_SECONDS = 0.1
+PAUSE_FRAMES = 5
+SPEECH_ABOVE_FLOOR = 0.3
+SILENT_SPREAD_DB = 4.0
+SILENT_PEAK_DB = -60.0
+LONGEST_PIECE_SECONDS = 28.0
 MIN_SPEECH_SECONDS = 0.4
+JOIN_GAP_SECONDS = 2.0
+SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
 SPREAD_FRAMES = 40
 SPREAD_MIN_STEP, SPREAD_MAX_STEP = 0.2, 5.0
@@ -79,86 +92,89 @@ def probe(recording: Path) -> dict:
     return info
 
 
-def speech_spans(wav: Path, start: float, end: float) -> list[Span]:
-    done = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(wav), "-af", SILENCE_FILTER,
-                "-f", "null", "-"])
-    silences = [(float(a), float(b)) for a, b in re.findall(
-        r"silence_start: (-?[\d.]+)[\s\S]*?silence_end: ([\d.]+)", done.stderr)]
-    trailing = re.findall(r"silence_start: (-?[\d.]+)", done.stderr)
-    if len(trailing) > len(silences):
-        silences.append((float(trailing[-1]), end))
-    spans, cursor = [], start
-    for quiet_from, quiet_to in silences:
-        if quiet_from - cursor >= MIN_SPEECH_SECONDS:
-            spans.append((cursor, min(quiet_from, end)))
-        cursor = max(cursor, quiet_to)
-    if end - cursor >= MIN_SPEECH_SECONDS:
-        spans.append((cursor, end))
-    return [(a, b) for a, b in spans if b > start and a < end]
+def frame_levels(audio: np.ndarray) -> np.ndarray:
+    size = int(FRAME_SECONDS * SAMPLE_RATE)
+    frames = audio[:len(audio) // size * size].reshape(-1, size)
+    return 20 * np.log10(np.sqrt((frames ** 2).mean(axis=1)) + 1e-9)
 
 
-def pieces(spans: list[Span]) -> list[Span]:
+def speech_spans(levels: np.ndarray, start: float, end: float) -> list[Span]:
+    window = levels[int(start / FRAME_SECONDS):int(end / FRAME_SECONDS)]
+    floor, loud = np.percentile(window, 10), np.percentile(window, 90)
+    if loud - floor < SILENT_SPREAD_DB or window.max() < SILENT_PEAK_DB:
+        return []
+    voiced = window > floor + (loud - floor) * SPEECH_ABOVE_FLOOR
+    spans, first, quiet = [], None, 0
+    for index, on in enumerate(np.append(voiced, [False] * PAUSE_FRAMES)):
+        if on:
+            first = index if first is None else first
+            quiet = 0
+        elif first is not None:
+            quiet += 1
+            if quiet == PAUSE_FRAMES:
+                spans.append((start + first * FRAME_SECONDS,
+                              start + (index - quiet + 1) * FRAME_SECONDS))
+                first = None
+    return [(a, min(b, end)) for a, b in spans if b - a >= MIN_SPEECH_SECONDS]
+
+
+def pieces(spans: list[Span], levels: np.ndarray) -> list[Span]:
     out: list[Span] = []
     for a, b in spans:
-        while b - a > LONGEST_PIECE_WHISPER_HEARS_SECONDS:
-            out.append((a, a + LONGEST_PIECE_WHISPER_HEARS_SECONDS))
-            a += LONGEST_PIECE_WHISPER_HEARS_SECONDS
-        if out and b - out[-1][0] <= LONGEST_PIECE_WHISPER_HEARS_SECONDS and a - out[-1][1] < 2.0:
+        while b - a > LONGEST_PIECE_SECONDS:
+            lo = int((a + LONGEST_PIECE_SECONDS / 2) / FRAME_SECONDS)
+            hi = int((a + LONGEST_PIECE_SECONDS) / FRAME_SECONDS)
+            cut = (lo + int(np.argmin(levels[lo:hi]))) * FRAME_SECONDS
+            out.append((a, cut))
+            a = cut
+        if out and b - out[-1][0] <= LONGEST_PIECE_SECONDS and a - out[-1][1] < JOIN_GAP_SECONDS:
             out[-1] = (out[-1][0], b)
         else:
             out.append((a, b))
     return out
 
 
-def parse_srt(srt: Path, offset: float) -> list[Segment]:
-    segments = []
-    for block in re.split(r"\n\s*\n", srt.read_text(encoding="utf-8").strip()):
-        stamp = re.search(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)", block)
-        if not stamp:
-            continue
-        g = [int(x) for x in stamp.groups()]
-        text = " ".join(line.strip() for line in block.splitlines()[2:] if line.strip())
-        if text:
-            segments.append((offset + g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000,
-                             offset + g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000, text))
+def sentences(a: float, b: float, text: str) -> list[Segment]:
+    parts = [part for part in SENTENCE_END.split(text.strip()) if part]
+    total = sum(len(part) for part in parts)
+    segments, cursor = [], a
+    for part in parts:
+        until = cursor + (b - a) * len(part) / total
+        segments.append((cursor, until, part))
+        cursor = until
     return segments
 
 
-def transcribe(recording: Path, out: Path, start: float, end: float,
-               terms: str | None) -> tuple[list[Segment], str]:
-    model = next((MODEL_DIR / m for m in MODELS if (MODEL_DIR / m).is_file()), None)
-    if model is None:
-        die(f"no speech model on disk — {INSTALL}")
-    wav = out / "audio.wav"
-    done = run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(recording),
-                "-vn", "-ac", "1", "-ar", "16000", str(wav)])
+def speech_model():
+    from huggingface_hub import snapshot_download
+    from mlx_speech.generation import CohereAsrModel
+
+    if not (MODEL_WEIGHTS / "model.safetensors").is_file():
+        print(f"breakdown: downloading {MODEL_REPO} (2.4 GB) once into {MODEL_DIR}", file=sys.stderr)
+        snapshot_download(MODEL_REPO, revision=MODEL_REVISION, local_dir=MODEL_DIR)
+    return CohereAsrModel.from_path(MODEL_WEIGHTS)
+
+
+def transcribe(recording: Path, start: float, end: float,
+               language: str) -> tuple[list[Segment], str]:
+    done = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(recording),
+                           "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "-"],
+                          check=False, capture_output=True)
     if done.returncode != 0:
-        die(f"ffmpeg cannot extract the audio: {done.stderr.strip()}")
-    spans = pieces(speech_spans(wav, start, end))
+        die(f"ffmpeg cannot extract the audio: {done.stderr.decode().strip()}")
+    audio = np.frombuffer(done.stdout, dtype=np.float32)
+    levels = frame_levels(audio)
+    spans = pieces(speech_spans(levels, start, end), levels)
     if not spans:
         return [], "none — the track is silent"
 
-    language, segments = "auto", []
-    for index, (a, b) in enumerate(sorted(spans, key=lambda s: s[0] - s[1])):
-        cut = out / f"piece-{index:03d}.wav"
-        run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{max(0, a - 0.2):.3f}",
-             "-to", f"{b + 0.2:.3f}", "-i", str(wav), str(cut)])
-        command = ["whisper-cli", "-m", str(model), "-f", str(cut), "-l", language,
-                   "-osrt", "-of", str(cut.with_suffix("")), "-sns"]
-        if terms:
-            command += ["--prompt", terms]
-        done = run(command)
-        srt = cut.with_suffix(".srt")
-        if done.returncode != 0 or not srt.exists():
-            die(f"whisper-cli failed on {clock(a)}–{clock(b)}: {done.stderr.strip()[-300:]}")
-        detected = re.search(r"auto-detected language: (\w+)", done.stderr)
-        if language == "auto" and detected:
-            language = detected.group(1)
-        segments += parse_srt(srt, max(0, a - 0.2))
-        cut.unlink()
-        srt.unlink()
-    wav.unlink()
-    segments.sort()
+    model = speech_model()
+    segments: list[Segment] = []
+    for a, b in spans:
+        cut = audio[int(max(0.0, a - 0.2) * SAMPLE_RATE):int((b + 0.2) * SAMPLE_RATE)]
+        text = model.transcribe(cut, sample_rate=SAMPLE_RATE, language=language).text.strip()
+        if text:
+            segments += sentences(a, b, text)
     spoken = sum(b - a for a, b in spans)
     return segments, f"{len(segments)} sentences over {spoken:.0f} s, language {language}"
 
@@ -217,8 +233,8 @@ def main() -> int:
                         help="read only from this moment")
     parser.add_argument("--to", dest="end", type=seconds, metavar="M:SS",
                         help="read only up to this moment")
-    parser.add_argument("--terms", help="names and words the speaker uses, comma-separated, "
-                                        "so they are spelled right")
+    parser.add_argument("--language", default="fr", metavar="CODE",
+                        help="the language spoken, as an ISO 639-1 code (default fr)")
     args = parser.parse_args()
 
     recording = args.recording.expanduser().resolve()
@@ -238,7 +254,7 @@ def main() -> int:
     shutil.rmtree(out, ignore_errors=True)
     (out / "frames").mkdir(parents=True)
 
-    segments, speech = (transcribe(recording, out, start, end, args.terms)
+    segments, speech = (transcribe(recording, start, end, args.language)
                         if info["audio"] else ([], "none — the file has no sound"))
     rows = moments(segments, start, end)
     stills = grab(recording, out / "frames", [t for t, _ in rows]) if info["video"] else []
