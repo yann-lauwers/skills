@@ -23,7 +23,7 @@ git -C ~/Code/skills config hook.plugin-version.command 'hooks/bump-plugins --ch
 ```
 
 - `-a claude-code codex` keeps each skill in `~/.agents/skills`, where Codex reads it, and symlinks it into `~/.claude/skills`; `-a claude-code` alone copies.
-- `continuous-compaction` is Claude Code only, `codex-local-instructions` Codex only.
+- `compaction-rearm` is Claude Code only, `codex-local-instructions` Codex only.
 
 ## A skill one repo uses
 
