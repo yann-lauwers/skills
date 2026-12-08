@@ -2,7 +2,7 @@
 
 ## Two applications, sharing nothing
 
-- Sandbox and Production are separate registrations, each with its own `application_id`; the setup runs twice and produces two key pairs, two ids, two secrets-store items.
+- Sandbox and Production are separate registrations, each with its own `application_id`; the setup runs twice and produces two key pairs, two ids, two stored keys.
 
 | | Sandbox | Production |
 | --- | --- | --- |
@@ -20,8 +20,8 @@
 2. The user generates the key pair — § The key. Done when `~/eb-<env>-private.key` and `~/eb-<env>-public.crt` exist.
 3. The user registers the application: its name, GDPR email their own, the environment's redirect URL (the register block's `redirect_url.<env>`; production refuses `localhost`). Done when it has an `application_id`.
 4. The user whitelists each account by IBAN (production only). An account left off authorises, redirects, then vanishes from the session's account list → read a missing account as a Control Panel omission before suspecting the bank.
-5. The key reaches the secrets store — § Adding the key to the secrets store.
-6. Write the register block: `applications.<env>.application_id` and `.secret` (step 5's title), then per account `accounts.<account>` — `aspsp.<env>` (§ Which bank to name), `country`, `psu_type`, `redirect_url.<env>`. Done when step 7 resolves the application from it.
+5. The user stores the key — § Storing the key.
+6. Write the register block: `applications.<env>.application_id` and `.secret` (the name step 5 stored the key under), then per account `accounts.<account>` — `aspsp.<env>` (§ Which bank to name), `country`, `psu_type`, `redirect_url.<env>`. Done when step 7 resolves the application from it.
 7. Prove the credential with `GET /application` (`api.md` § The JWT), signed with the environment's injected key, `kid` its application id. Done when the application record prints.
 8. Link an account per `authorisation.md`; the holder authorises on their phone. Done when the session exists and the deep pull ran.
 
@@ -41,21 +41,20 @@ openssl req -new -x509 -days 365 -key ~/eb-production-private.key \
 - `sandbox` in place of `production` for the second application; the form imports the `.crt`.
 - OpenSSL 3.x writes PKCS#8 (`BEGIN PRIVATE KEY`), 1.x PKCS#1 (`BEGIN RSA PRIVATE KEY`); both sign.
 - The certificate expires after 365 days with no warning → re-check it a year on.
-- The provider never holds the private key → it reaches the secrets store before anything else, never a repo.
+- The provider never holds the private key → the user stores it before anything else, outside any repo.
 
 ## Which bank to name
 
 - `aspsp.name` is the provider's own string → take it from `GET /aspsps?country=BE`, never the marketing name.
 - A retail brand resolves under its parent bank's name.
 
-## Adding the key to the secrets store
+## Storing the key
 
-- One item per application, `<entity>-enable-banking-production` and `<entity>-enable-banking-sandbox`, the key in the `password` field.
-- Never write these items: hand the user the item spec the secrets store's skill describes — the whole private key file, header and footer included, pasted from the clipboard.
-- Never `cat` the key; read back its length:
+- One key per application and environment, stored by the user: the whole private key file, header and footer included.
+- Read back its length, never its value:
 
 ```sh
-keyless run -s EB_KEY=<ENTITY>_ENABLE_BANKING_PRODUCTION -- python3 -c 'import os;print(len(os.environ["EB_KEY"]))'
+python3 -c 'import os;print(len(os.environ["EB_KEY"]))'
 ```
 
 - A 4096-bit key reads a few thousand characters.

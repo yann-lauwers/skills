@@ -25,15 +25,17 @@
 
 ## A tool's skill and its config
 
-- Every wired tool → a skill saying how to operate it. The token lives in the secrets vault as item `<entity>-<tool>`.
-- The call kernel — one authenticated call → the skill, once, reading its credential from the variable a `Needs: <NAME>` line names, with the header, prefix and hosts it travels to; the command sends no credential, and exits naming the variable, when it is unset · a tool with no kernel → its auth mechanism and header in the skill.
-- What one repo adds to a tool → a `## <Tool>` section in that repo's `AGENTS.md`: the provider command filling the `Needs:` variable, whose account it opens, and where that account's own choices are kept · a flow only that repo runs → a project skill · never a file under `docs/agents/` · a tool no repo uses → that section in the host's `~/.agents/AGENTS.md`.
+- Every wired tool → a skill saying how to operate it.
+- Its key → one prose line under the H1 saying what it needs, as `Needs a Sentry auth token, one per org.`; the skill names no variable, secrets manager or item.
+- The call kernel — one authenticated call → a bundled script or the tool's CLI, reading the key from its env var, with the header, prefix and hosts it travels to; the var unset → it exits non-zero with `<VAR> is unset` on stderr · the markdown runs it bare, wrapping no command and touching no token · a tool with no kernel → its auth mechanism and header in the skill.
+- How a key reaches the env → the machine's instructions.
+- A key missing from the store → ask the user to add it, and continue once it exists; the agent writes no key.
+- What one repo adds to a tool → a `## <Tool>` section in that repo's `AGENTS.md`: the item holding the key, whose account it opens, and where that account's own choices are kept · a flow only that repo runs → a project skill · never a file under `docs/agents/` · a tool no repo uses → that section in the host's `~/.agents/AGENTS.md`.
 - An account's own choices — its numbering, its terms, what it re-invoices → the record the repo already keeps for that account; the skill names each choice it reads and asks the user for one the repo states nowhere.
-- Only the tool's own skill and the repo's section for it name its vendor or CLI; a skill never names the provider filling its `Needs:` variable.
+- Only the tool's own skill and the repo's section for it name its vendor or CLI.
 - A value the tool itself defines — its CLI's install path, an env var it exports, a fixed API base → the skill.
 - The skill → the tool's traps and how we work with it · never an API reference the vendor documents, or a checklist repeating its steps' done states.
 - A call or two, no procedure → a single-file skill · a rich recurring flow → a cookbook per intent · unsure → the lean shape, said aloud.
-- Never write to the secrets vault: hand the user the item spec /proton describes, and continue once it exists.
 - A new tool's nearest sibling → `billit`: its skill, and the `## Billit` section of `~/Code/personal-ops/AGENTS.md`.
 - Place a fact by altitude: method, true whichever vendor serves it → the `AGENTS.md` section or skill owning the act · a tool's own mechanics versus its account values → the lines above.
 - Inside a repo with no section for a tool it uses → write it in the turn that found the gap.

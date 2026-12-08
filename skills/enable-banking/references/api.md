@@ -16,7 +16,7 @@
 - `iss` and `aud` are those two literals for every customer; the application id goes in `kid` and nowhere else.
 - TTL ≤ 86400 s.
 - `iat` in the future fails like an expired token → a 401 on a fresh token is a clock check before a key check.
-- Nothing checks the key against the id: a key from one environment's item signing for the other's id answers a bare 401 → the item and the application id always name the same environment.
+- Nothing checks the key against the id: a key from one environment signing for the other's id answers a bare 401 → the key and the application id always name the same environment.
 - `GET /application` is the cheapest call proving key, `kid` and clock at once.
 
 ## Sessions and accounts
@@ -47,6 +47,6 @@
 
 | Status | Means | Do |
 | --- | --- | --- |
-| 401 | JWT rejected | the item/environment pairing first, then the clock, `kid`, the key |
+| 401 | JWT rejected | the key/environment pairing first, then the clock, `kid`, the key |
 | 403 | the session doesn't reach that account | the account isn't whitelisted in the Control Panel |
 | 429 | the bank's AIS cap, per account and endpoint, often four a day | back off; never retry in a loop |

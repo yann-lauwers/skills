@@ -6,24 +6,21 @@ disable-model-invocation: true
 
 # Slack
 
-Needs: `SLACK_TOKEN` — a Slack user or bot token; every call and `scripts/watch-reply.py` read it alone, the watcher exiting `error=auth` when it is unset.
-
-- Author → the configured user's token by default, channels included · the bot's where the project's instructions allow it.
+Needs a Slack API key: the user's by default, channels included; the bot's where the project's instructions allow it.
 
 ## The workspace's own choices
 
-- Which item fills `SLACK_TOKEN` for the user and for the bot, the roster with each person's standing rules, language and register, the channels' audience and greeting, when the bot posts → as the project's instructions state them; none stated → ask the user.
-- The project's instructions name no item for `SLACK_TOKEN` → report Slack unwired and stop; nothing else stands in.
+- The roster with each person's standing rules, language and register, the channels' audience and greeting, when the bot posts → as the project's instructions state them; none stated → ask the user.
 - A repo whose code or docs point at a workspace other than the one `auth.test` returns → stop and ask.
 
 ## Rules
 
 - Every Slack op runs through its matched cookbook; the payload comes from the cookbook, never improvised.
-- A token reaches a call through `keyless run` only (`references/api.md § Endpoint + auth`).
+- Every call runs through `${CLAUDE_SKILL_DIR}/scripts/slack-api` (`references/api.md § Endpoint + auth`); key unset → stop and say so.
 - A post to `#anything`, a `C…` / `G…` id, a private channel or an MPIM → ask first via `AskUserQuestion`, with channel and preview.
 - A DM to any teammate, the configured user included → post at once under the user token.
 - A reply into the conversation the request pointed at → authorised by the pointing, no gate — `references/reply-in-place.md`.
-- Assign every `slack.com/api/*` response to a variable, read `ok` / `error` off it, then format; stderr stays visible, never `2>/dev/null`.
+- Assign every `slack-api` response to a variable, read `ok` / `error` off it, then format; stderr stays visible, never `2>/dev/null`.
 - A response that could not be read → unknown, not failed, never retried blind: `references/api.md § Error handling`.
 
 ## Routing table

@@ -5,6 +5,8 @@ description: "Operates Billit, the invoicing tool. Use when a supplier document 
 
 # billit
 
+Needs a Billit API key, one per account.
+
 Every Billit act goes through the `billit` CLI; its `--help` carries each command's contract. A call no command covers → `billit api` or `billit portal`; a route that works and recurs becomes a command.
 
 ## The entity's own choices

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Tailscale
 
-Needs: `TAILSCALE_API_KEY` — one tailnet's API access token; curl exits 2 naming it when it is unset.
+Needs a Tailscale API access token, one per tailnet.
 
 ## Calls
 

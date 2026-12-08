@@ -6,7 +6,7 @@ user-invocable: false
 
 # Redis
 
-Needs: `REDISCLI_AUTH` — the instance's password, where it has one; `redis-cli` reads it itself, and unset means no auth.
+Needs the Redis instance's password, where it has one.
 
 ## The project's Redis
 

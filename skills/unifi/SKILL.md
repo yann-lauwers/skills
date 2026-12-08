@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # unifi
 
-Needs: `UNIFI_API_KEY` — one Site Manager account's key; unset, curl exits 2 with `variable expansion failure`.
+Needs a UniFi Site Manager API key, one per account.
 
 ## The location's console
 
@@ -41,6 +41,6 @@ Provenance: 2026-11-08, curl 8.7.1, through the project's command — `200`; no 
 ## Traps
 
 - Device state, firmware, online status and site statistics → a live read on the day they are used; the location's record and the vault say which console this is, never what it reports.
-- `401` → missing, wrong or revoked key, indistinguishable; no refresh flow: the key is rotated by hand in the secrets store.
+- `401` → missing, wrong or revoked key, indistinguishable; no refresh flow: the key is rotated by hand.
 - `404` with a plain-text `404 page not found` body → the route does not exist on this host, console-local paths included.
 - Hardware, camera placement and setup decisions → the vault, never this skill or the location's record.

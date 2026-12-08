@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+TOKEN_ENV = "SLACK_TOKEN"
+USAGE = """usage: slack-api [--scopes] <method> [<json-payload>]
+
+POSTs <json-payload> (default {}) to https://slack.com/api/<method> with the token in $SLACK_TOKEN.
+--scopes  print the token's x-oauth-scopes header instead of the response body.
+
+exit: 0 ok:true | 1 ok not true, {ok,error} on stderr | 2 bad args
+      3 no readable response, the call may have landed | 4 SLACK_TOKEN is unset"""
+EXIT_NOT_OK, EXIT_ARGS, EXIT_UNREAD, EXIT_UNSET = 1, 2, 3, 4
+
+
+def usage_error(message: str) -> None:
+    sys.stderr.write(f"slack-api: {message}\n{USAGE}\n")
+    sys.exit(EXIT_ARGS)
+
+
+def parse_args(argv: list[str]) -> tuple[bool, str, bytes]:
+    if argv and argv[0] in ("-h", "--help"):
+        print(USAGE)
+        sys.exit(0)
+    scopes = bool(argv) and argv[0] == "--scopes"
+    rest = argv[1:] if scopes else argv
+    if len(rest) not in (1, 2) or rest[0].startswith("-"):
+        usage_error("expected <method> [<json-payload>]")
+    payload = rest[1] if len(rest) == 2 else "{}"
+    try:
+        json.loads(payload)
+    except json.JSONDecodeError as exc:
+        usage_error(f"payload is not JSON: {exc}")
+    return scopes, rest[0], payload.encode()
+
+
+def call(method: str, token: str, payload: bytes) -> tuple[bytes, dict[str, str]]:
+    request = urllib.request.Request(
+        f"https://slack.com/api/{method}",
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json; charset=utf-8",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read(), dict(response.headers)
+    except urllib.error.HTTPError as exc:
+        body = exc.read()
+        headers = dict(exc.headers)
+        try:
+            json.loads(body)
+        except ValueError:
+            body = json.dumps({"ok": False, "error": f"http_{exc.code}"}).encode()
+        if "Retry-After" in headers:
+            parsed = json.loads(body)
+            parsed["retry_after"] = headers["Retry-After"]
+            body = json.dumps(parsed).encode()
+        return body, headers
+
+
+def main(argv: list[str]) -> int:
+    scopes, method, payload = parse_args(argv)
+    token = os.environ.get(TOKEN_ENV, "")
+    if not token:
+        sys.stderr.write(f"{TOKEN_ENV} is unset\n")
+        return EXIT_UNSET
+    try:
+        body, headers = call(method, token, payload)
+        response = json.loads(body)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        sys.stderr.write(f"slack-api: no readable response from {method}: {exc}\n")
+        return EXIT_UNREAD
+    if scopes:
+        print(next((v for k, v in headers.items() if k.lower() == "x-oauth-scopes"), ""))
+    else:
+        print(json.dumps(response, ensure_ascii=False))
+    if response.get("ok") is not True:
+        sys.stderr.write(json.dumps({"ok": response.get("ok"), "error": response.get("error")}) + "\n")
+        return EXIT_NOT_OK
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

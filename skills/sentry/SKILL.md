@@ -6,7 +6,7 @@ user-invocable: false
 
 # Sentry
 
-Needs: `SENTRY_AUTH_TOKEN` — one Sentry org's auth token; unset, curl exits 2 with "variable expansion failure".
+Needs a Sentry auth token, one per org.
 
 ## The org's own choices
 
