@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "in=$(cat); case \"$in\" in *pass-cli*|*security*|*proton-pass-agent*) ;; *) exit 0;; esac; py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; printf '%s' \"$in\" | exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/secret-value-read.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

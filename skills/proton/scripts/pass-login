@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${PROTON_PASS_SESSION_DIR:?PROTON_PASS_SESSION_DIR is unset — the host's settings name the agent session directory}"
+
+if pass-cli info >/dev/null 2>&1; then
+  echo "pass-login: session active in $PROTON_PASS_SESSION_DIR"
+  exit 0
+fi
+
+if [[ "$(uname)" == "Darwin" ]]; then
+  pat=$(security find-generic-password -a "$USER" -s proton-pass-agent-pat -w) || {
+    echo "pass-login: no Keychain item proton-pass-agent-pat — the user stores the agent PAT there" >&2
+    exit 4
+  }
+else
+  pat_file="${XDG_CONFIG_HOME:-$HOME/.config}/proton-pass-agent/pat"
+  [[ -r "$pat_file" ]] || {
+    echo "pass-login: no $pat_file — the user stores the agent PAT there, mode 600" >&2
+    exit 4
+  }
+  pat=$(<"$pat_file")
+fi
+
+mkdir -p "$PROTON_PASS_SESSION_DIR"
+chmod 700 "$PROTON_PASS_SESSION_DIR"
+pass-cli logout --force >/dev/null 2>&1 || true
+PROTON_PASS_PERSONAL_ACCESS_TOKEN="$pat" pass-cli login >/dev/null
+unset pat
+pass-cli info >/dev/null
+echo "pass-login: logged in to $PROTON_PASS_SESSION_DIR"

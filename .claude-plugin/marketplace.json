@@ -35,6 +35,11 @@
       "name": "auto-resume",
       "source": "./plugins/auto-resume",
       "description": "Resumes a turn an API error ended, and posts a desktop notification when it cannot."
+    },
+    {
+      "name": "secret-guard",
+      "source": "./plugins/secret-guard",
+      "description": "Refuses reading a secret's value out of the password manager: pass-cli item view, inject, run --no-masking, a Keychain password print, the agent PAT file."
     }
   ]
 }

@@ -115,3 +115,5 @@ The plugin's hooks module compacted a conversation once a turn ended above a fil
 **Retired id — `log-instructions-loaded`** (2026-10-08). Logged each loaded instruction file for `precompact-capture`'s `rules` feed, which went with it. No successor.
 
 **Retired id — `audit-reminder`** (2026-10-08). Told a new session when `hook-review-notify` stopped delivering. No successor.
+
+**Retired pack — keyless (`KL-FILE`, `KL-VAULT`, `KL-RUNNER`, `KL-ENV`, `KL-ENVVAR`, `KL-ASSIGN`, `KL-HEREDOC`, `KL-WRITE`, `KL-DEST`, `KL-SWITCH`, `KL-SEEN`)** (2026-12-09). Uninstalled with keyless itself: its daemon timed out on secret reads. Successor: `secret-value-read` (`plugins/secret-guard`), which refuses only reading a value out of the password manager; `pass-cli run` replaces `keyless run`.

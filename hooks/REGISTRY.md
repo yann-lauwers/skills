@@ -11,13 +11,13 @@
 - `registry/project.md` — checks a repo enforces, listed so their ids reconcile; none writes the shared log.
 - `registry/no-verdict.md` — the handlers that decide nothing; every handler in `~/.claude/settings.json` is a row in a tier part or a name there.
 - `registry/retired.md`, `registry/retired-to-2026-10-07.md` — every retired id, verdict and pattern name.
-- `registry/outside-packs.md` — the keyless pack, plugin handlers and Orca's entries, which run beside this layer's on the same events.
+- `registry/outside-packs.md` — plugin handlers and Orca's entries, which run beside this layer's on the same events.
 - A new tier or subject → a new part, linked here; a part over 20,000 bytes splits.
 
 ## The wiring
 
 - Each plugin's `hooks/hooks.json` is what runs, `compaction-rearm`'s `hooks` key in its `.claude-plugin/plugin.json`; each is hand-written, and the `event` column records where a check was wired when its row was written.
-- A component's plugin: `auto-allow-bash.sh`, `permission-request.py` → `bash-permissions` · `house-style-unloaded.py` → `house-style` · `stopfailure-resume.py` → `auto-resume` · `precompact-capture.py`, `precompact-rearm.py`, `record-loaded-context.py` → `compaction-rearm`; each under `plugins/<plugin>/hooks/`.
+- A component's plugin: `auto-allow-bash.sh`, `permission-request.py` → `bash-permissions` · `house-style-unloaded.py` → `house-style` · `stopfailure-resume.py` → `auto-resume` · `secret-value-read.py` → `secret-guard` · `precompact-capture.py`, `precompact-rearm.py`, `record-loaded-context.py` → `compaction-rearm`; each under `plugins/<plugin>/hooks/`.
 - `lib/` here is the one source of every module two plugins share; each plugin holds real copies of the ones it imports, refreshed by `hooks/sync-lib`, since both installers drop a symlink leaving the plugin.
 - Every matching handler runs in parallel, and none sees another's output or `updatedInput`; array position confers no precedence, and which of two conflicting verdicts wins is unverified.
 
