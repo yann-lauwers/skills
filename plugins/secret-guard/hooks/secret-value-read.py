@@ -22,7 +22,7 @@ MESSAGE = (
     "Do not retry this in any other form — no other command, flag, file or script.\n\n"
     "A secret reaches a command only through `pass-cli run`, which injects it and masks it "
     "in the output:\n\n"
-    "    SLACK_TOKEN=pass://claude-code/<item>/<field> pass-cli run -- <command>\n\n"
+    "    PROTON_PASS_AGENT_REASON=\"<why>\" VAR=pass://claude-code/<item>/<field> pass-cli run -- <command>\n\n"
     "If the value itself is truly needed, stop and ask Yann for it."
 )
 
