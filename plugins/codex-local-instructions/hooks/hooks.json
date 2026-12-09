@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/codex-local-instructions.py\""
+            "command": "py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/codex-local-instructions.py\""
           }
         ]
       }

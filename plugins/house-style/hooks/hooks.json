@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/house-style-unloaded.py\""
+            "command": "in=$(cat); case \"$in\" in *.[hH][tT][mM]*) ;; *) exit 0;; esac; py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; printf '%s' \"$in\" | exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/house-style-unloaded.py\""
           }
         ]
       }
