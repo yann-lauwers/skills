@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.13"
 # dependencies = [
-#     "mlx-speech @ git+https://github.com/appautomaton/mlx-speech@149e9db7204f7b98e1d4b744605c55e4c92adb0e",
+#     "mlx-speech @ git+https://github.com/appautomaton/mlx-speech@149e9db7204f7b98e1d4b744605c55e4c92adb0e ; sys_platform == 'darwin' and platform_machine == 'arm64'",
 #     "huggingface-hub>=1.8,<2",
 #     "numpy",
 # ]
@@ -14,21 +14,39 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import wave
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
-MODEL_REPO = "appautomaton/cohere-asr-mlx"
-MODEL_REVISION = "7b94c61ed284f07c24deaeec175698a441e5076c"
-MODEL_DIR = Path.home() / ".local/share/speech-models/cohere-asr-mlx"
-MODEL_WEIGHTS = MODEL_DIR / "mlx-int8"
-INSTALL = "brew install ffmpeg uv"
+APPLE_SILICON = sys.platform == "darwin" and platform.machine() == "arm64"
+SPEECH_MODELS = Path.home() / ".local/share/speech-models"
+
+MLX_REPO = "appautomaton/cohere-asr-mlx"
+MLX_REVISION = "7b94c61ed284f07c24deaeec175698a441e5076c"
+MLX_DIR = SPEECH_MODELS / "cohere-asr-mlx"
+MLX_WEIGHTS = MLX_DIR / "mlx-int8"
+
+GGUF_REPO = "handy-computer/cohere-transcribe-2.0-gguf"
+GGUF_REVISION = "c5ee570b152bafdede71a08da15a10526d889209"
+GGUF_FILE = "cohere-transcribe-2.0-Q8_0.gguf"
+GGUF_DIR = SPEECH_MODELS / "cohere-transcribe-2.0"
+TRANSCRIBE_CLI = "transcribe-cli"
+
+INSTALL = ("brew install ffmpeg uv" if APPLE_SILICON else
+           "install ffmpeg and uv, then build https://github.com/handy-computer/transcribe.cpp "
+           "(cmake -B build && cmake --build build --target transcribe-cli) "
+           "and put build/bin/transcribe-cli on PATH")
+
+Transcriber = Callable[[np.ndarray, str], str]
 
 SAMPLE_RATE = 16000
 FRAME_SECONDS = 0.1
@@ -145,14 +163,48 @@ def sentences(a: float, b: float, text: str) -> list[Segment]:
     return segments
 
 
-def speech_model():
+def mlx_transcriber() -> Transcriber:
     from huggingface_hub import snapshot_download
     from mlx_speech.generation import CohereAsrModel
 
-    if not (MODEL_WEIGHTS / "model.safetensors").is_file():
-        print(f"breakdown: downloading {MODEL_REPO} (2.4 GB) once into {MODEL_DIR}", file=sys.stderr)
-        snapshot_download(MODEL_REPO, revision=MODEL_REVISION, local_dir=MODEL_DIR)
-    return CohereAsrModel.from_path(MODEL_WEIGHTS)
+    if not (MLX_WEIGHTS / "model.safetensors").is_file():
+        print(f"breakdown: downloading {MLX_REPO} (2.4 GB) once into {MLX_DIR}", file=sys.stderr)
+        snapshot_download(MLX_REPO, revision=MLX_REVISION, local_dir=MLX_DIR)
+    model = CohereAsrModel.from_path(MLX_WEIGHTS)
+    return lambda cut, language: model.transcribe(
+        cut, sample_rate=SAMPLE_RATE, language=language).text
+
+
+def gguf_transcriber() -> Transcriber:
+    from huggingface_hub import hf_hub_download
+
+    cli = shutil.which(TRANSCRIBE_CLI)
+    if cli is None:
+        die(f"{TRANSCRIBE_CLI} is not installed — {INSTALL}")
+    weights = GGUF_DIR / GGUF_FILE
+    if not weights.is_file():
+        print(f"breakdown: downloading {GGUF_REPO} (2.4 GB) once into {GGUF_DIR}", file=sys.stderr)
+        hf_hub_download(GGUF_REPO, GGUF_FILE, revision=GGUF_REVISION, local_dir=GGUF_DIR)
+
+    def transcribe_cut(cut: np.ndarray, language: str) -> str:
+        with tempfile.TemporaryDirectory() as scratch:
+            audio, text = Path(scratch) / "cut.wav", Path(scratch) / "cut.txt"
+            with wave.open(str(audio), "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(2)
+                out.setframerate(SAMPLE_RATE)
+                out.writeframes((np.clip(cut, -1, 1) * 32767).astype("<i2").tobytes())
+            done = run([cli, "-q", "-m", str(weights), "-l", language, "--timestamps", "none",
+                        "-o", str(text), str(audio)])
+            if done.returncode != 0:
+                die(f"{TRANSCRIBE_CLI} failed: {done.stderr.strip()}")
+            return text.read_text(encoding="utf-8")
+
+    return transcribe_cut
+
+
+def speech_model() -> Transcriber:
+    return mlx_transcriber() if APPLE_SILICON else gguf_transcriber()
 
 
 def transcribe(recording: Path, start: float, end: float,
@@ -172,7 +224,7 @@ def transcribe(recording: Path, start: float, end: float,
     segments: list[Segment] = []
     for a, b in spans:
         cut = audio[int(max(0.0, a - 0.2) * SAMPLE_RATE):int((b + 0.2) * SAMPLE_RATE)]
-        text = model.transcribe(cut, sample_rate=SAMPLE_RATE, language=language).text.strip()
+        text = model(cut, language).strip()
         if text:
             segments += sentences(a, b, text)
     spoken = sum(b - a for a, b in spans)
