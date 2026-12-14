@@ -7,7 +7,7 @@ A recording is read by a **reader subagent**, so its frames and transcript never
 
 ## Steps
 
-1. Send one **reader subagent** per message, however many recordings the message carries. Give it:
+1. Send one **reader subagent** per message, however many recordings the message carries, on Opus at medium effort. Give it:
    - the path of [READER.md](READER.md), to follow;
    - the absolute path of every recording;
    - the user's message, word for word, with any text they pasted alongside it.
