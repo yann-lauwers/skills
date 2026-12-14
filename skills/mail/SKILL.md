@@ -1,6 +1,7 @@
 ---
 name: mail
-description: "Reads, searches and drafts email through the mail MCP servers, one per provider. Use when checking a mailbox, finding or reading a message, or writing, replying to or forwarding an email; also when a mail server is missing or an account is added."
+description: "Reads, searches and drafts email through the mail MCP servers, one per provider."
+disable-model-invocation: true
 ---
 
 # Mail
