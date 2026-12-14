@@ -1,14 +1,13 @@
 ---
 name: mail
-description: "Reads, searches and drafts email through the `mail` MCP server. Use when checking a mailbox, finding or reading a message, or writing, replying to or forwarding an email; also when the `mail` server is missing or an account is added."
+description: "Reads, searches and drafts email through the mail MCP servers, one per provider. Use when checking a mailbox, finding or reading a message, or writing, replying to or forwarding an email; also when a mail server is missing or an account is added."
 ---
 
 # Mail
 
-Needs an IMAP app password, one per account.
-
-- A listing or a search carries `since`, an ISO-8601 datetime with its zone: a mailbox past 10,000 messages answers `query_too_broad` without it → widen the window step by step.
-- An `email_id` is an IMAP UID, valid in its mailbox until the message moves → act on it right after the call that listed it.
+- Accounts → `list_available_accounts` on `mail-imap`, `list-accounts` on `mail-microsoft`; an address is served by the server that lists it.
+- The account to read or write from → the one the request names; a reply or a forward → the account that received the original; neither → the default the host's instructions name; none → ask.
+- Before calling an account's tools → its server's file: `mail-imap` → `references/imap.md` · `mail-microsoft` → `references/microsoft.md`.
 
 ## Draft
 
@@ -16,4 +15,4 @@ Needs an IMAP app password, one per account.
 
 ## Setup
 
-- The `mail` server missing from the session, or an account to add → `references/setup.md`.
+- A mail server missing from the session, or an account to add → `references/setup.md`.
