@@ -5,13 +5,16 @@
 - Install → `uv tool install mcp-email-server==1.20.2`.
 - Register it as `mail-imap`, `mcp-email-server stdio` wrapped in the machine's secret-injection command: an MCP entry's `env` passes strings as written.
 - One account → env vars; two or more → `~/.config/mcp-email-server/config.toml`, one `[[emails]]` block each, its `password` plaintext or `keyring`; the env account joins them.
-- Per account: `MCP_EMAIL_SERVER_ACCOUNT_NAME`, `MCP_EMAIL_SERVER_EMAIL_ADDRESS`, `MCP_EMAIL_SERVER_FULL_NAME`, `MCP_EMAIL_SERVER_USER_NAME`, `MCP_EMAIL_SERVER_IMAP_HOST`, `MCP_EMAIL_SERVER_PASSWORD` (the app password); no `MCP_EMAIL_SERVER_SMTP_HOST`, so nothing can be sent.
+- Env vars and TOML count only in `legacy` mode. `mcp-email-server ui` switches the server to `managed`, and the env account vanishes. Back → `mcp-email-server config select legacy`, then restart the server.
+- Per account: `MCP_EMAIL_SERVER_ACCOUNT_NAME`, `MCP_EMAIL_SERVER_EMAIL_ADDRESS`, `MCP_EMAIL_SERVER_FULL_NAME`, `MCP_EMAIL_SERVER_USER_NAME`, `MCP_EMAIL_SERVER_IMAP_HOST`, `MCP_EMAIL_SERVER_SMTP_HOST`, `MCP_EMAIL_SERVER_SMTP_PORT`, `MCP_EMAIL_SERVER_PASSWORD` (the app password).
 - Always:
-  - `MCP_EMAIL_SERVER_ALLOWED_MUTATIONS=draft`.
-  - `MCP_EMAIL_SERVER_ALLOWED_RECIPIENTS=*` — empty refuses any draft carrying a recipient.
+  - `MCP_EMAIL_SERVER_ALLOWED_MUTATIONS=draft,send` and `MCP_EMAIL_SERVER_ACCOUNT_ALLOWED_MUTATIONS=draft,send`.
+  - `MCP_EMAIL_SERVER_ALLOWED_RECIPIENTS=*` — empty refuses any draft or mail carrying a recipient.
   - `MCP_EMAIL_SERVER_REPORT_BLOCKED_MUTATIONS=true` — the default answers a refused write as a success.
-- iCloud → `imap.mail.me.com`, and `MCP_EMAIL_SERVER_DRAFTS_MAILBOX=Drafts`: its Drafts carries no special-use flag.
-- Done when `list_emails_metadata` with a `since` returns messages and `list_mailboxes` shows the Drafts mailbox.
+  - `MCP_EMAIL_SERVER_ENABLE_ATTACHMENT_DOWNLOAD=true` and `MCP_EMAIL_SERVER_ENABLE_ATTACHMENT_CONTENT=true`.
+- Port 587 → `MCP_EMAIL_SERVER_SMTP_START_SSL=true` and `MCP_EMAIL_SERVER_SMTP_SSL=false`: `SMTP_SSL` defaults to `true`, and both on fails with "start_tls and use_tls options are not compatible".
+- iCloud → `imap.mail.me.com`, `smtp.mail.me.com:587`, and `MCP_EMAIL_SERVER_DRAFTS_MAILBOX=Drafts`: its Drafts carries no special-use flag.
+- Done when `list_emails_metadata` with a `since` returns messages, `list_mailboxes` shows the Drafts mailbox, and `send_email` to your own address arrives.
 
 ## `mail-microsoft` — Outlook.com and Microsoft 365, whose IMAP takes OAuth2 only
 
