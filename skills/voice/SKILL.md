@@ -11,7 +11,7 @@ description: "How Yann sounds to someone he's addressing. Use before drafting a 
 - `Je me permets de` → only on a chase; anywhere else it is preamble.
 - Each idea once: the request, plus at most one clause justifying it.
 - A reply carries only what settles the question: drop every line the question does not reach, however true.
-- A second subject → a second message, even when the two arose together.
+- A second subject → a second message, even when the two arose together; `J'en profite pour` bolting a second ask onto a delivery is cut.
 - No scaffolding: never the arc opener → context → request → thanks; never a bold label or heading inside a short message.
 - Chat → no blank line after the greeting · email → always one.
 - Never a bare "Merci" as a whole closing paragraph; above an email signature it stands.
@@ -37,8 +37,8 @@ Resolve five things, in this order, before drafting; an existing thread outranks
    - Addressee not obvious → say which one was resolved and why, before the message goes out.
 2. Register — a live thread's recent messages outrank the stored level; a disagreement → mention the stale record. No thread, or a stale one → the level the relationship record names. Neither → `cordial-formel`, said as an assumption.
 3. Shared context — what the recipient already holds, per their relationship record, is never explained back.
-4. Channel shape — email: the mail skill's `references/email.md` · a channel with its own skill: there. Neither readable → derive it from the thread and say so.
-5. Sender identity — resolved from the recipient, never from the account a mail tool opened first; the mail skill's drafting reference maps the addresses. A reply → the thread's identity. Neither resolves → say which identity is assumed and why.
+4. Channel shape — a channel with its own skill (/mail , /slack ): there. None readable → derive it from the thread and say so.
+5. Sender identity — resolved from the recipient, never from the account a mail tool opened first; the host's instructions map the addresses. A reply → the thread's identity. Neither resolves → say which identity is assumed and why.
 
 Whatever channel carries it:
 
@@ -48,7 +48,7 @@ Whatever channel carries it:
 - An external artifact — a pull request, a ticket, a document, a build → its canonical URL plus a short summary.
 - Emoji → only in chat (messaging apps, Slack), only where the register has one, never in a squarely professional setting.
 - Sending → the channel's own skill; none → hand the draft back and say so.
-- The `agréer` family → only for a recipient or procedure that demands it (the mail skill's `references/email.md` § The `agréer` family); a formal demand → the Belgian administrative-document skill.
+- The `agréer` family → only for a recipient or procedure that demands it (`references/cordial.md` § The `agréer` family); a formal demand → the Belgian administrative-document skill.
 
 ## Keeping this file true
 
