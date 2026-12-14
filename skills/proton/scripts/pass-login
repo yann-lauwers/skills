@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${PROTON_PASS_SESSION_DIR:?PROTON_PASS_SESSION_DIR is unset — the host's settings name the agent session directory}"
+: "${PROTON_PASS_SESSION_DIR:?PROTON_PASS_SESSION_DIR is unset — the host settings name the agent session directory}"
 
 if pass-cli info >/dev/null 2>&1; then
   echo "pass-login: session active in $PROTON_PASS_SESSION_DIR"
