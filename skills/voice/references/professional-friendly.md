@@ -21,3 +21,4 @@
 - Long messages end on a statement more often than on a question; the questions live in the short messages, about one in six.
 - Emoji in about one message in twenty-five, always at the end of the line: `:joy:` dominates, then `:i_love_you_hand_sign:` (bare, no skin tone), `:slightly_smiling_face:`, `:smile:`, `:zany_face:`; the set is open, a one-off reaction emoji is normal.
 - One emoji per message is the working default, never a ceiling: a warm sign-off or a laugh stacks two or three (`:i_love_you_hand_sign::skin-tone-2::woman-surfing:`, `:joy::joy::joy::joy:`).
+- In an email: `Bonjour <Prénom>,` or no greeting, `Merci,` or no closing; never `Salut`.

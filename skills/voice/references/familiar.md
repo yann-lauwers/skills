@@ -11,3 +11,4 @@
 - No capitals for emphasis (0%).
 - Idioms: "badant" / "ça me bad", "un stut", "en vrai", "du coup", "rapidos", "trop top", "c'est fort", "nickel", "no stress".
 - One-word replies are complete answers: `yes`, `nope`, `okok`, `top`, `je check`, `te reviens`, `mmmh`, `my bad`.
+- In an email: the greeting and closing of `references/professional-friendly.md`.
