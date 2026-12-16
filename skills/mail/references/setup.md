@@ -3,8 +3,9 @@
 ## `mail-imap` — any IMAP mailbox with an app password (iCloud, Gmail, Fastmail…)
 
 - Install → `uv tool install mcp-email-server==1.20.2`.
-- Register it as `mail-imap`, `mcp-email-server stdio` wrapped in the machine's secret-injection command: an MCP entry's `env` passes strings as written.
-- One account → env vars; two or more → `~/.config/mcp-email-server/config.toml`, one `[[emails]]` block each, its `password` plaintext or `keyring`; the env account joins them.
+- Register it → the `mail` plugin: `claude plugin install mail@yannlauwers --scope user` · `codex plugin add mail@yannlauwers`; its launcher renews an expired Proton agent session, then runs `pass-cli run -- mcp-email-server stdio`.
+- The account → `~/.config/mail-imap/env`, mode 600, one `NAME=value` per line; the password as `MCP_EMAIL_SERVER_PASSWORD=pass://<vault>/<item>/<field>`, never its value.
+- One account → the env file; two or more → `~/.config/mcp-email-server/config.toml`, one `[[emails]]` block each, its `password` plaintext or `keyring`; the env account joins them.
 - Env vars and TOML count only in `legacy` mode. `mcp-email-server ui` switches the server to `managed`, and the env account vanishes. Back → `mcp-email-server config select legacy`, then restart the server.
 - Per account: `MCP_EMAIL_SERVER_ACCOUNT_NAME`, `MCP_EMAIL_SERVER_EMAIL_ADDRESS`, `MCP_EMAIL_SERVER_FULL_NAME`, `MCP_EMAIL_SERVER_USER_NAME`, `MCP_EMAIL_SERVER_IMAP_HOST`, `MCP_EMAIL_SERVER_SMTP_HOST`, `MCP_EMAIL_SERVER_SMTP_PORT`, `MCP_EMAIL_SERVER_PASSWORD` (the app password).
 - Always:

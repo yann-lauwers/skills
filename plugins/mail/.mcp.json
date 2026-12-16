@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mail-imap": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/mail-imap",
+      "args": []
+    }
+  }
+}

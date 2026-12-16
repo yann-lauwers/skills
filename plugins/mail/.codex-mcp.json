@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mail-imap": {
+      "command": "./bin/mail-imap",
+      "cwd": ".",
+      "args": []
+    }
+  }
+}

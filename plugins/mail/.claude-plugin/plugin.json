@@ -1,0 +1,8 @@
+{
+  "name": "mail",
+  "version": "0.1.0",
+  "description": "The mail-imap MCP server: reads, drafts and sends from an IMAP mailbox whose app password Proton Pass injects.",
+  "author": {
+    "name": "Yann Lauwers"
+  }
+}
