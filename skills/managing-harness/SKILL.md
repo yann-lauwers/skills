@@ -68,7 +68,7 @@ Every canon body — rule, skill, agent, format, command, prompt, `CLAUDE.md`/`A
 - `~/Code/skills` (`yann-lauwers/skills`) is the one home of every own skill, agent and hook; a host installs them from GitHub with the commands in its `docs/installing.md`, never by link.
 - Change one → edit it in `~/Code/skills`, commit, push, then refresh: a skill → `npx skills update -g -y`, and `npx skills update -p -y` in each repo using it · an agent or hook → `hooks/bump-plugins` before the commit, then `claude plugin marketplace update yannlauwers && claude plugin update <plugin>@yannlauwers` for the plugin holding it under `plugins/` (background auto-update takes it otherwise).
 - An installed copy (`~/.claude/skills/<name>`, the plugin cache) is never edited: the next update overwrites it.
-- `~/.agents/AGENTS.md`, `~/.claude/settings.json` and `~/.config/` are this host's own files, backed up by the T7 only; edit them in place.
+- `~/.agents/AGENTS.md`, `~/.claude/settings.json`, `~/.claude/statusline.sh` and `~/.claude/CLAUDE.md` are shared across hosts by the bare repo `~/.home.git` (work tree `~`): pull, edit in place, commit, push · `~/.agents/AGENTS.local.md` and `~/.config/` stay this host's own.
 
 ## Read this first, then act
 

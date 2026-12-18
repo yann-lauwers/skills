@@ -1,7 +1,7 @@
 {
   "name": "compaction-rearm",
   "displayName": "Compaction Rearm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Captures the skills a session loaded and the files it wrote before a compaction, and re-injects them on the next prompt with a warning that the summary is history, not current state.",
   "author": {
     "name": "Yann Lauwers",
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\"",
+            "command": "py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\"",
             "timeout": 10
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\""
+            "command": "py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/record-loaded-context.py\""
           }
         ]
       }
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-capture.py\""
+            "command": "py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-capture.py\""
           }
         ]
       }
@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.pyenv/versions/3.13.3/bin/python3\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-rearm.py\""
+            "command": "py=\"$HOME/.pyenv/versions/3.13.3/bin/python3\"; [ -x \"$py\" ] || py=python3; exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact-rearm.py\""
           }
         ]
       }
