@@ -3,8 +3,6 @@ set -euo pipefail
 
 export PATH="$HOME/.local/bin:$PATH"
 export USER="${USER:-$(id -un)}"
-export PROTON_PASS_SESSION_DIR="${PROTON_PASS_SESSION_DIR:-$HOME/.proton-pass-agent}"
-export PROTON_PASS_KEY_PROVIDER="${PROTON_PASS_KEY_PROVIDER:-fs}"
 
 account_env="${XDG_CONFIG_HOME:-$HOME/.config}/mail-imap/env"
 [[ -r "$account_env" ]] || {
@@ -15,5 +13,6 @@ set -a
 source "$account_env"
 set +a
 
+export PROTON_PASS_AGENT_REASON="${PROTON_PASS_AGENT_REASON:-mail-imap MCP server startup}"
 pass-cli info >/dev/null 2>&1 || "$HOME/.agents/skills/proton/scripts/pass-login" >&2
 exec pass-cli run -- mcp-email-server stdio
