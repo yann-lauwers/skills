@@ -14,6 +14,7 @@ claude plugin marketplace add yann-lauwers/skills   # then "autoUpdate": true on
 claude plugin install <plugin>@yannlauwers --scope user
 codex plugin marketplace add yann-lauwers/skills
 codex plugin add <plugin>@yannlauwers
+agy plugin install ~/Code/skills/plugins/mail
 
 # in this repo: the shared hook modules' copies stay in step, and a changed plugin carries a new version
 git -C ~/Code/skills config hook.hooks-lib-sync.event pre-commit
