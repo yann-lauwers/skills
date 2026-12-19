@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 - The vault → the one the host's instructions name; it holds every tooling credential, so an item's title is global.
 - The agent's access is read-only by decision: the user makes every change in the Proton Pass app.
-- `pass-cli` answers from its default session: each host's own agent PAT, scoped to the vault, opened with `PROTON_PASS_KEY_PROVIDER=fs`.
+- `pass-cli` answers from its default session: each host's own agent PAT, scoped to the vault, using the default `keyring` key provider (macOS Keychain on macOS, Linux kernel keyring on Linux; avoid `fs`).
 - A value reaches a command only through `pass-cli run`, which masks it in the output; reading it any other way is refused by the `secret-value-read` hook.
 
 | Case | Read |
