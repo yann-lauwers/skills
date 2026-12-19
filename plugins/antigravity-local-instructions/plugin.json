@@ -1,7 +1,7 @@
 {
   "name": "antigravity-local-instructions",
-  "version": "0.1.0",
-  "description": "Antigravity only: injects the repository's AGENTS.local.md into every session at startup, since Antigravity loads only AGENTS.md and GEMINI.md.",
+  "version": "0.1.1",
+  "description": "Antigravity only: injects ~/.agents/AGENTS.local.md and the repository's AGENTS.local.md into every session at startup, since Antigravity loads only AGENTS.md and GEMINI.md.",
   "author": {
     "name": "Yann Lauwers",
     "url": "https://github.com/yann-lauwers"

@@ -6,6 +6,7 @@ import sys
 
 CHECK_ID = "antigravity-local-instructions"
 LOCAL_FILE = "AGENTS.local.md"
+GLOBAL_FILE = "~/.agents/AGENTS.local.md"
 
 
 def repo_root(cwd):
@@ -17,40 +18,46 @@ def repo_root(cwd):
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else cwd
 
 
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
 def main():
     raw = sys.stdin.read()
     payload = json.loads(raw) if raw.strip() else {}
     workspace_paths = payload.get("workspacePaths") or []
     cwd = payload.get("cwd") or (workspace_paths[0] if workspace_paths else "")
-    if not cwd:
+    paths = [os.path.expanduser(GLOBAL_FILE)]
+    if cwd:
+        paths.append(os.path.join(repo_root(cwd), LOCAL_FILE))
+    blocks = []
+    for path in dict.fromkeys(paths):
+        text = read(path)
+        if text:
+            blocks.append("Instructions from %s, local to this machine; where they differ from AGENTS.md, they win:\n\n%s" % (path, text))
+    if not blocks:
         print("{}")
         return 0
-    path = os.path.join(repo_root(cwd), LOCAL_FILE)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read().strip()
-    except OSError:
-        print("{}")
-        return 0
-    if not text:
-        print("{}")
-        return 0
+    context = "\n\n".join(blocks)
     print(json.dumps({
         "injectSteps": [{
             "systemMessage": {
-                "systemMessage": "Instructions from %s, local to this machine:\n\n%s" % (path, text),
+                "systemMessage": context,
             }
         }]
     }))
     os.environ.setdefault("AGENT_HOOK_PROVIDER", "antigravity")
     try:
         import hook_decisions
-        hook_decisions.log(CHECK_ID, "injected", "bytes=%d" % len(text),
+        hook_decisions.log(CHECK_ID, "injected", "bytes=%d files=%d" % (len(context), len(blocks)),
                            session=payload.get("conversationId"), event="SessionStart")
     except Exception:
         pass
     return 0
-
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
