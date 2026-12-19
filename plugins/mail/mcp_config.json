@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mail-imap": {
+      "command": "bash",
+      "args": ["${PLUGIN_ROOT}/bin/mail-imap"]
+    }
+  }
+}
