@@ -1,0 +1,11 @@
+{
+  "name": "house-style",
+  "version": "0.1.2",
+  "description": "Flags a standalone HTML page or stylesheet written while the house-style skill is not loaded.",
+  "author": {
+    "name": "Yann Lauwers",
+    "url": "https://github.com/yann-lauwers"
+  },
+  "homepage": "https://github.com/yann-lauwers/skills/tree/main/plugins/house-style",
+  "repository": "https://github.com/yann-lauwers/skills"
+}

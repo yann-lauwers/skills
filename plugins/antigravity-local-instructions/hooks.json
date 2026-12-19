@@ -1,0 +1,11 @@
+{
+  "antigravity-local-instructions": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/antigravity-local-instructions.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

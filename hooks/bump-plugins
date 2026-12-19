@@ -21,7 +21,13 @@ def base_commit():
 
 
 def manifest_path(plugin):
-    return f"{PLUGINS}/{plugin}/.claude-plugin/plugin.json"
+    claude_manifest = f"{PLUGINS}/{plugin}/.claude-plugin/plugin.json"
+    if os.path.isfile(os.path.join(ROOT, claude_manifest)):
+        return claude_manifest
+    native_manifest = f"{PLUGINS}/{plugin}/plugin.json"
+    if os.path.isfile(os.path.join(ROOT, native_manifest)):
+        return native_manifest
+    return claude_manifest
 
 
 def version_of(manifest_text):

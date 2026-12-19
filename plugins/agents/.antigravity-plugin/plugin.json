@@ -1,0 +1,11 @@
+{
+  "name": "agents",
+  "version": "0.1.2",
+  "description": "Subagents: code-reviewer attacks one scope for bugs.",
+  "author": {
+    "name": "Yann Lauwers",
+    "url": "https://github.com/yann-lauwers"
+  },
+  "homepage": "https://github.com/yann-lauwers/skills/tree/main/plugins/agents",
+  "repository": "https://github.com/yann-lauwers/skills"
+}

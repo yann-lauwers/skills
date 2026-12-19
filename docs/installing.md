@@ -14,7 +14,9 @@ claude plugin marketplace add yann-lauwers/skills   # then "autoUpdate": true on
 claude plugin install <plugin>@yannlauwers --scope user
 codex plugin marketplace add yann-lauwers/skills
 codex plugin add <plugin>@yannlauwers
-agy plugin install ~/Code/skills/plugins/mail
+for p in mail secret-guard agents house-style antigravity-local-instructions; do
+  agy plugin install ~/Code/skills/plugins/$p
+done
 
 # in this repo: the shared hook modules' copies stay in step, and a changed plugin carries a new version
 git -C ~/Code/skills config hook.hooks-lib-sync.event pre-commit
@@ -24,7 +26,7 @@ git -C ~/Code/skills config hook.plugin-version.command 'hooks/bump-plugins --ch
 ```
 
 - `-a claude-code codex` keeps each skill in `~/.agents/skills`, where Codex reads it, and symlinks it into `~/.claude/skills`; `-a claude-code` alone copies.
-- `compaction-rearm` is Claude Code only, `codex-local-instructions` Codex only.
+- `compaction-rearm` is Claude Code only, `codex-local-instructions` Codex only, `antigravity-local-instructions` Antigravity only.
 - `mail` reads its account from `~/.config/mail-imap/env` → `skills/mail/references/setup.md`.
 
 ## A skill one repo uses

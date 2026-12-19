@@ -58,7 +58,28 @@ def bash_pattern(command):
     return None
 
 
+def is_antigravity(payload):
+    return isinstance(payload.get("toolCall"), dict)
+
+
 def pattern_of(payload):
+    if is_antigravity(payload):
+        tool_call = payload["toolCall"]
+        args = tool_call.get("args")
+        if not isinstance(args, dict):
+            return None
+        tool = tool_call.get("name")
+        if tool == "run_command":
+            command = args.get("CommandLine")
+            if not isinstance(command, str):
+                command = args.get("command")
+            return bash_pattern(command) if isinstance(command, str) else None
+        if tool in ("read_file", "view_file"):
+            path = args.get("Path") or args.get("AbsolutePath") or args.get("file_path")
+            if isinstance(path, str) and path.endswith(AGENT_PAT_FILE):
+                return "agent-pat-file"
+        return None
+
     tool_input = payload.get("tool_input")
     if not isinstance(tool_input, dict):
         return None
@@ -80,19 +101,29 @@ def main():
         return
     if not isinstance(payload, dict):
         return
+    agy = is_antigravity(payload)
     pattern = pattern_of(payload)
     if not pattern:
+        if agy:
+            print(json.dumps({"decision": "allow"}))
         return
     if hook_decisions is not None:
-        session = payload.get("session_id")
+        session = payload.get("session_id") or payload.get("conversationId")
         hook_decisions.log(check=CHECK_ID, verdict="deny", detail="pattern=" + pattern,
                            session=session if isinstance(session, str) else None,
                            event="PreToolUse", mode="enforce")
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "PreToolUse",
-        "permissionDecision": "deny",
-        "permissionDecisionReason": MESSAGE.format(pattern=pattern),
-    }}))
+    reason = MESSAGE.format(pattern=pattern)
+    if agy:
+        print(json.dumps({
+            "decision": "deny",
+            "reason": reason,
+        }))
+    else:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }}))
 
 
 if __name__ == "__main__":
