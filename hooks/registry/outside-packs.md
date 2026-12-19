@@ -15,7 +15,7 @@
 
 | id | component | event | fires when | class | rollout |
 | --- | --- | --- | --- | --- | --- |
-| `codex-local-instructions` | `plugins/codex-local-instructions/hooks/codex-local-instructions.py` | SessionStart (startup\|clear\|compact\|fork) | a Codex session starts, clears, compacts or forks in a folder whose git root — the tree itself, in a worktree — holds a non-empty `AGENTS.local.md`: it injects that file as `additionalContext`, since Codex loads only `AGENTS.md` and `AGENTS.override.md`. Codex alone, told by `PLUGIN_ROOT`; Claude Code passes silent, reaching the file through `CLAUDE.local.md`'s `@AGENTS.local.md` | WARN | `ENFORCING` — `injected`, `detail` carrying `bytes=` and `source=`; above Codex's ~2,500-token hook-output cap, Codex saves the text to a file and injects a preview |
+| `codex-local-instructions` | `plugins/codex-local-instructions/hooks/codex-local-instructions.py` | SessionStart (startup\|clear\|compact\|fork) | a Codex session starts, clears, compacts or forks in a folder whose git root — the tree itself, in a worktree — holds a non-empty `AGENTS.local.md`, or `~/.agents/AGENTS.local.md` is non-empty: it injects each as `additionalContext`, global first, since Codex loads only `AGENTS.md` and `AGENTS.override.md`. Codex alone, told by `PLUGIN_ROOT`; Claude Code passes silent, reaching both through `@` imports in `~/.claude/CLAUDE.md` and `CLAUDE.local.md` | WARN | `ENFORCING` — `injected`, `detail` carrying `bytes=`, `files=` and `source=`; above Codex's ~2,500-token hook-output cap, Codex saves the text to a file and injects a preview |
 
 ## The `antigravity-local-instructions` plugin — installed in Antigravity alone, from `plugins/antigravity-local-instructions/`
 
@@ -23,4 +23,4 @@
 
 | id | component | event | fires when | class | rollout |
 | --- | --- | --- | --- | --- | --- |
-| `antigravity-local-instructions` | `plugins/antigravity-local-instructions/hooks/antigravity-local-instructions.py` | SessionStart | an Antigravity session starts in a folder whose git root — the tree itself, in a worktree, else `cwd` — holds a non-empty `AGENTS.local.md`: it injects that file via `injectSteps[].systemMessage`, since Antigravity loads only `AGENTS.md` and `GEMINI.md` | WARN | `ENFORCING` — `injected`, `detail` carrying `bytes=`; silent (`{}`) when no `AGENTS.local.md` sits at the session's root |
+| `antigravity-local-instructions` | `plugins/antigravity-local-instructions/hooks/antigravity-local-instructions.py` | SessionStart | an Antigravity session starts in a folder whose git root — the tree itself, in a worktree, else `cwd` — holds a non-empty `AGENTS.local.md`, or `~/.agents/AGENTS.local.md` is non-empty: it injects each via `injectSteps[].systemMessage`, global first, since Antigravity loads only `AGENTS.md` and `GEMINI.md` | WARN | `ENFORCING` — `injected`, `detail` carrying `bytes=` and `files=`; silent (`{}`) when neither file has content |
