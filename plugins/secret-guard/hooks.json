@@ -1,0 +1,15 @@
+{
+  "secret-value-read": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/secret-value-read.py"
+          }
+        ]
+      }
+    ]
+  }
+}

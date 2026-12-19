@@ -29,7 +29,7 @@ Rows are JSON lines in `$HOOK_STATE_ROOT/hook-decisions.jsonl` (default `~/.clau
 {"ts": "<ISO 8601 UTC>", "check": "<id>", "session": "<session_id>", "verdict": "<verdict>", "detail": "<bounded fingerprint, 200 chars>", "mode": "<enforce|observe>"}
 ```
 
-- Optional keys, absent by default: `mode` (always written by a check with an observe rung), `event`, `actor`, `outcome`, `provider` (absent means Claude; `codex` marks a row a Codex entry wrote with `AGENT_HOOK_PROVIDER=codex`), and `backfilled` (a derived value, not observed).
+- Optional keys, absent by default: `mode` (always written by a check with an observe rung), `event`, `actor`, `outcome`, `provider` (absent means Claude; `codex` or `antigravity` marks a row written with `AGENT_HOOK_PROVIDER=<provider>`), and `backfilled` (a derived value, not observed).
 - Verdicts: `deny` · `ask` (put to the person through the host's prompt) · `would-deny` (observe: recorded, allowed) · `warn` · `stamped` / `would-stamp` · `injected` / `truncated` / `silent` · `credited` / `slice` / `unknown-verb` · `preloaded` · `over-cap` · `unresolved` · `broken` (a model judge could not answer; allowed) · `inert` (a self-test found the guard unable to work) · `abstain` (the observable was unreadable; `detail` carries `class=<why>`) · `error` (the hook raised; the action proceeded unguarded).
 - Silent evaluations write no row; the log counts fires, not calls.
 - `lib/hook_run.py` wraps every Python hook's `main()` and writes a raise as `verdict=error` with `outcome=raised` under the hook's id; an `error` without that mark is a condition the handler recorded itself.
