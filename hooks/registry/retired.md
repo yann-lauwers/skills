@@ -40,17 +40,17 @@ The plugin's hooks module compacted a conversation once a turn ended above a fil
 
 ## The render layer, 2026-10-25
 
-**Retired id — `wiring-render`** (2026-10-25). An arm of `settings-integrity.py` that re-rendered `wiring.json`, the settings sources, the skill links and the Codex agent TOMLs whenever their sources moved. Went with the render layer: `~/.claude/settings.json` and `~/.codex/hooks.json` are hand-written files linked from `~/Code/machine-setup/home/`. Successor for the parts kept: `link.sh` makes the skill links and runs `render-agents.py`, by hand.
+**Retired id — `wiring-render`** (2026-10-25). An arm of `settings-integrity.py` that re-rendered `wiring.json`, the settings sources, the skill links and the Codex agent TOMLs whenever their sources moved. Went with the render layer: `~/.claude/settings.json` and `~/.codex/hooks.json` are hand-written files, tracked in the home repo `~/.home.git`. No successor.
 
 **Retired id — `wiring-drift`** (2026-10-25). Warned at session start when a rendered file differed from its render or a layer file was untracked. Nothing is rendered into the hook wiring, so there is nothing to drift. No successor.
 
-**Retired id — `settings-integrity`** (2026-10-25). Compared the bytes of the permission-system files and the hook layer's own code against a baseline, after every tool event, and kept a byte copy for recovery. Went with the render layer; every file it watched is a link into `~/Code/machine-setup`, whose git diff shows a change. No successor; `guarded-name-no-grant` still withholds the allowlists' grants.
+**Retired id — `settings-integrity`** (2026-10-25). Compared the bytes of the permission-system files and the hook layer's own code against a baseline, after every tool event, and kept a byte copy for recovery. Went with the render layer; every file it watched is tracked in the home repo `~/.home.git`, whose git diff shows a change. No successor; `guarded-name-no-grant` still withholds the allowlists' grants.
 
 **Retired id — `generated-output-write`** (2026-10-25). Refused an edit to a rendered output — `~/.claude/settings.json`, `~/.codex/config.toml`, a Codex agent TOML, a file through a skill link — and named its source. Those files are now their own sources, except the agent TOMLs. No successor.
 
 **Retired id — `codex-bridge`** (2026-10-25). Recorded what the Codex bridge dropped or failed to run, and its last-good fallback (`degraded`), while it translated Codex calls into Claude-shaped ones. Codex now runs each script from `~/.codex/hooks.json` directly, and a handler reads `apply_patch` itself. No successor; the verdict `degraded` retires with it.
 
-**Retired id — `machine-setup-drift`** (2026-10-25). Warned at startup when `~/Code/machine-setup` was behind `origin/main` or the last `machine-setup-sync` run failed. Went with the sync job: a host updates by hand. No successor.
+**Retired id — `machine-setup-drift`** (2026-10-25). Warned at startup when the dotfiles repo was behind its remote or its last sync run failed. Went with that repo; the home repo `~/.home.git` replaces it, pulled by hand. No successor.
 
 ## The audience record, 2026-10-21
 
@@ -106,7 +106,7 @@ The plugin's hooks module compacted a conversation once a turn ended above a fil
 
 **Retired id — `watchkit-inventory`** (2026-10-08). Listed the watchers alive across a seam. No successor; `lib/kernel_lock.py` went with it, and `watchkit.py --inventory` lists watchers on request.
 
-**Retired id — `vault-sync`** (2026-10-08). Ran `vault sync` at session start and `vault save` at every turn end, about 2,200 times a day, and cut git mid-rebase. Successor: `vault tick`, every 5 minutes from one scheduled job per host (`agents-bin/vault-tick` in machine-setup).
+**Retired id — `vault-sync`** (2026-10-08). Ran `vault sync` at session start and `vault save` at every turn end, about 2,200 times a day, and cut git mid-rebase. Successor: `vault tick`, every 5 minutes from one scheduled job per host.
 
 **Retired id — `stop-api-failure`** (2026-10-08). Recorded each turn that ended on an API error. No successor.
 

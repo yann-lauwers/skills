@@ -7,7 +7,7 @@
 
 ## Orca — not wired
 
-- Orca's entries were dropped from `~/.claude/settings.json`; an Orca install that writes them again shows as a `git diff` in `~/Code/machine-setup/home/`, and is reverted there.
+- Orca's entries were dropped from `~/.claude/settings.json`; an Orca install that writes them again shows as a diff in the home repo (`git -C ~/.home.git diff`), and is reverted there.
 
 ## The `codex-local-instructions` plugin — installed in Codex alone as `codex-local-instructions@yannlauwers`, from `plugins/codex-local-instructions/`
 
