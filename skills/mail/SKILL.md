@@ -1,19 +1,25 @@
 ---
 name: mail
-description: "Reads, searches and drafts email through the mail MCP servers, one per provider."
+description: "Reads, searches, drafts and sends email."
 disable-model-invocation: true
 ---
 
 # Mail
 
-- Accounts → `list_available_accounts` on `mail-imap`, `list-accounts` on `mail-microsoft`; an address is served by the server that lists it.
-- The account to read or write from → the one the request names; a reply or a forward → the account that received the original; neither → the default the host's instructions name; none → ask.
-- Before calling an account's tools → its server's file: `mail-imap` → `references/imap.md` · `mail-microsoft` → `references/microsoft.md`.
+An email is **one draft**, from request to outcome. The user's word moves it:
 
-## Draft
+- **Write**: store it in Drafts, show it, and stop there.
+- **Send**: send that draft, never a copy of it.
+- **Delete**: move that draft to the trash.
 
-- Before writing an email → `references/drafting.md`.
+Load the `voice` skill for the wording. A number the recipient files by goes on its own line.
 
-## Setup
+## Account
 
-- A mail server missing from the session, or an account to add → `references/setup.md`.
+Use the account the request names; for a reply or a forward, the one that received the original; otherwise the default in the host's instructions.
+
+Then read the file of the server that lists it:
+
+- `mail-imap` → [imap.md](references/imap.md)
+- `mail-microsoft` → [microsoft.md](references/microsoft.md)
+- neither → [setup.md](references/setup.md)
