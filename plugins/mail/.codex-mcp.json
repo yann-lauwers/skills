@@ -3,7 +3,8 @@
     "mail-imap": {
       "command": "./bin/mail-imap",
       "cwd": ".",
-      "args": []
+      "args": [],
+      "disabled_tools": ["send_email", "forward_email", "delete_emails"]
     }
   }
 }
