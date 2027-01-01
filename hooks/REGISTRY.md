@@ -46,6 +46,5 @@ Rows are JSON lines in `$HOOK_STATE_ROOT/hook-decisions.jsonl` (default `~/.clau
 - `lib/hook_mode.py` resolves a check's mode from `HOOK_MODE_<CHECK_ID>` in the environment, else the default the check passes, else `enforce`; a turn cannot set its own environment, so the guarded session cannot reach its guard's mode.
 - Change a mode in `env` of `~/.claude/settings.json`, and record why in the same change, in the check's rollout cell.
 - A mode never lives in a file: a session can create a file, but cannot set its own environment.
-- `~/.local/bin/hook-review-notify`, run daily by `com.yann.hook-review-notify` through `run-if-due.sh`, DMs the last day's crashes; `--dry-run` prints instead of sending.
 - The rollout cell's first backticked token — `ENFORCING`, `OBSERVE` or `RECORDING` — is what `hook-decisions --modes` compares against the running mode.
 
